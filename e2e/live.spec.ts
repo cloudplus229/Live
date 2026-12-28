@@ -1,25 +1,5 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
-
-const unique = () => `u${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
-
-async function register(page: Page, birthDate = "1995-05-05") {
-  await page.goto("/login?next=/go-live");
-  await page.getByRole("button", { name: "ยังไม่มีบัญชี สมัครสมาชิก" }).click();
-  await page.getByLabel("ชื่อผู้ใช้").fill(unique());
-  await page.getByLabel("ชื่อที่แสดง").fill("มะลิ");
-  await page.getByLabel(/^รหัสผ่าน/).fill("password-123");
-  await page.getByLabel(/^วันเกิด/).fill(birthDate);
-  await page.getByRole("button", { name: "สมัครสมาชิก", exact: true }).click();
-  await page.waitForURL("**/go-live");
-}
-
-async function goLive(page: Page, title: string) {
-  await page.getByLabel("ชื่อห้อง").fill(title);
-  await page.getByRole("button", { name: "เริ่มไลฟ์" }).click();
-  await expect(page.getByText(/^ไลฟ์ \d\d:\d\d$/)).toBeVisible({ timeout: 20_000 });
-}
-
-const newPage = async (browser: Browser) => (await browser.newContext()).newPage();
+import { expect, test, type Page } from "@playwright/test";
+import { goLive, newPage, register, unique } from "./helpers";
 
 /** ภาพต้องเดินจริง ไม่ใช่แค่ต่อสำเร็จ */
 async function expectMoving(page: Page) {
@@ -107,7 +87,7 @@ test("คนที่ไม่มีสิทธิ์ส่งหรือด�
 });
 
 test("อายุไม่ถึง 18 เริ่มไลฟ์ไม่ได้", async ({ page }) => {
-  await register(page, `${new Date().getUTCFullYear() - 15}-01-01`);
+  await register(page, { birthDate: `${new Date().getUTCFullYear() - 15}-01-01` });
   await page.getByLabel("ชื่อห้อง").fill("ทดสอบ");
   await page.getByRole("button", { name: "เริ่มไลฟ์" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("ผู้ไลฟ์ต้องอายุ 18 ปีขึ้นไป");

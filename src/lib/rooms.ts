@@ -8,6 +8,7 @@ export type Room = {
   online: boolean;
   viewers: number;
   peakViewers: number;
+  diamonds: number;
   hostId: string;
   hostName: string;
   startedAt: string | null;
@@ -15,6 +16,7 @@ export type Room = {
 };
 
 const SELECT = `SELECT r.id, r.title, r.category, r.status, r.online, r.viewers, r.peak_viewers AS "peakViewers",
+  r.diamonds::float8 AS diamonds,
   r.host_id AS "hostId", u.display_name AS "hostName", r.started_at AS "startedAt", r.ended_at AS "endedAt"
   FROM rooms r JOIN users u ON u.id = r.host_id`;
 

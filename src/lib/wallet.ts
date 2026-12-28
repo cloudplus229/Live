@@ -1,0 +1,112 @@
+import { randomUUID } from "node:crypto";
+import type pg from "pg";
+import { HttpError } from "./api";
+import { query, transaction } from "./db";
+
+export const TRIAL_COINS = 1000;
+/** เพชรที่ผู้ไลฟ์ได้ต่อหนึ่งเหรียญ ต้องกำหนดส่วนแบ่งจริงก่อนเปิดขายเหรียญ */
+const DIAMONDS_PER_COIN = 1;
+
+export type Gift = { id: string; name: string; price: number };
+export type Wallet = { coins: number; trialReady: boolean };
+/** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ */
+export type GiftEvent = { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number };
+
+type Entry = { userId: string | null; currency: "coin" | "diamond"; amount: number };
+
+/** เขียนบัญชีและปรับยอดคงเหลือไปพร้อมกัน ผู้เรียกต้องล็อกกระเป๋าไว้ก่อน */
+async function post(client: pg.PoolClient, id: string, kind: "trial" | "gift", entries: Entry[]): Promise<void> {
+  for (const currency of ["coin", "diamond"]) {
+    if (entries.filter((e) => e.currency === currency).reduce((sum, e) => sum + e.amount, 0) !== 0) throw new Error("บัญชีไม่สมดุล");
+  }
+  for (const { userId, currency, amount } of entries) {
+    await client.query("INSERT INTO ledger_entries (transaction_id, kind, user_id, currency, amount) VALUES ($1, $2, $3, $4, $5)", [id, kind, userId, currency, amount]);
+    if (userId) await client.query(`UPDATE wallets SET ${currency === "coin" ? "coins = coins" : "diamonds = diamonds"} + $2 WHERE user_id = $1`, [userId, amount]);
+  }
+}
+
+/** ล็อกตามลำดับ id เสมอ เพื่อไม่ให้สองคนที่ส่งของขวัญหากันรอกันเอง */
+async function lockWallets(client: pg.PoolClient, userIds: string[]) {
+  const ids = [...new Set(userIds)].sort();
+  await client.query("INSERT INTO wallets (user_id) SELECT unnest($1::uuid[]) ORDER BY 1 ON CONFLICT DO NOTHING", [ids]);
+  const { rows } = await client.query<{ user_id: string; coins: number; trial_ready: boolean }>(
+    `SELECT user_id, coins::float8 AS coins, (last_trial_at IS NULL OR last_trial_at < now() - interval '1 day') AS trial_ready
+     FROM wallets WHERE user_id = ANY($1) ORDER BY user_id FOR UPDATE`,
+    [ids],
+  );
+  return new Map(rows.map((r) => [r.user_id, r]));
+}
+
+export const listGifts = () => query<Gift>("SELECT id, name, price FROM gifts WHERE active ORDER BY price");
+
+export async function getWallet(userId: string): Promise<Wallet> {
+  const [wallet] = await query<Wallet>(
+    `SELECT coins::float8 AS coins, (last_trial_at IS NULL OR last_trial_at < now() - interval '1 day') AS "trialReady" FROM wallets WHERE user_id = $1`,
+    [userId],
+  );
+  return wallet ?? { coins: 0, trialReady: true };
+}
+
+/** แจกเหรียญทดลอง วันละครั้ง */
+export async function claimTrial(userId: string): Promise<void> {
+  await transaction(async (client) => {
+    const wallet = (await lockWallets(client, [userId])).get(userId)!;
+    if (!wallet.trial_ready) throw new HttpError(409, "วันนี้รับเหรียญทดลองไปแล้ว");
+    await client.query("UPDATE wallets SET last_trial_at = now() WHERE user_id = $1", [userId]);
+    await post(client, randomUUID(), "trial", [
+      { userId, currency: "coin", amount: TRIAL_COINS },
+      { userId: null, currency: "coin", amount: -TRIAL_COINS },
+    ]);
+  });
+}
+
+type SendInput = { roomId: string; senderId: string; senderName: string; giftId: string; quantity: number; key: string };
+
+/** คืน event เฉพาะครั้งแรก การส่งซ้ำด้วย key เดิมไม่หักเหรียญและไม่ประกาศซ้ำ */
+export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | null }> {
+  return transaction(async (client) => {
+    // ล็อกห้องไว้ ไม่ให้จบระหว่างที่กำลังหักเหรียญ
+    const room = (await client.query<{ host_id: string; status: string }>("SELECT host_id, status FROM rooms WHERE id = $1 FOR NO KEY UPDATE", [input.roomId])).rows[0];
+    if (!room) throw new HttpError(404, "ไม่พบห้องนี้");
+    if (room.host_id === input.senderId) throw new HttpError(403, "ส่งของขวัญให้ตัวเองไม่ได้");
+
+    const wallets = await lockWallets(client, [input.senderId, room.host_id]);
+    const before = (
+      await client.query<{ room_id: string; gift_id: string; quantity: number }>("SELECT room_id, gift_id, quantity FROM gift_sends WHERE sender_id = $1 AND idempotency_key = $2", [input.senderId, input.key])
+    ).rows[0];
+    if (before) {
+      if (before.room_id !== input.roomId || before.gift_id !== input.giftId || before.quantity !== input.quantity) throw new HttpError(409, "คำสั่งนี้ถูกใช้ไปแล้ว");
+      return { event: null };
+    }
+    if (room.status !== "live") throw new HttpError(409, "ห้องนี้จบไลฟ์แล้ว");
+
+    const gift = (await client.query<Gift>("SELECT id, name, price FROM gifts WHERE id = $1 AND active", [input.giftId])).rows[0];
+    if (!gift) throw new HttpError(404, "ไม่มีของขวัญนี้แล้ว");
+    const coins = gift.price * input.quantity;
+    if (wallets.get(input.senderId)!.coins < coins) throw new HttpError(402, "เหรียญไม่พอ");
+
+    const diamonds = coins * DIAMONDS_PER_COIN;
+    const id = randomUUID();
+    await client.query(
+      "INSERT INTO gift_sends (id, room_id, sender_id, receiver_id, gift_id, quantity, coins, idempotency_key) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [id, input.roomId, input.senderId, room.host_id, gift.id, input.quantity, coins, input.key],
+    );
+    await post(client, id, "gift", [
+      { userId: input.senderId, currency: "coin", amount: -coins },
+      { userId: null, currency: "coin", amount: coins },
+      { userId: room.host_id, currency: "diamond", amount: diamonds },
+      { userId: null, currency: "diamond", amount: -diamonds },
+    ]);
+    const [total] = (await client.query<{ diamonds: number }>("UPDATE rooms SET diamonds = diamonds + $2 WHERE id = $1 RETURNING diamonds::float8 AS diamonds", [input.roomId, diamonds])).rows;
+    return { event: { id, sender: input.senderName, giftId: gift.id, name: gift.name, quantity: input.quantity, roomDiamonds: total.diamonds } };
+  });
+}
+
+export type Supporter = { name: string; coins: number };
+
+export const topSupporters = (roomId: string) =>
+  query<Supporter>(
+    `SELECT u.display_name AS name, sum(g.coins)::float8 AS coins FROM gift_sends g JOIN users u ON u.id = g.sender_id
+     WHERE g.room_id = $1 GROUP BY u.id ORDER BY coins DESC, min(g.created_at) LIMIT 3`,
+    [roomId],
+  );

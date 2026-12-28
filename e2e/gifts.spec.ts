@@ -1,0 +1,79 @@
+import { randomUUID } from "node:crypto";
+import { expect, test } from "@playwright/test";
+import { goLive, newPage, register, unique } from "./helpers";
+
+test("ส่งของขวัญแล้วทุกจอเห็นพร้อมกัน ผู้ไลฟ์เห็นยอดและผู้สนับสนุน", async ({ page, browser }) => {
+  const title = `ของขวัญ ${unique()}`;
+  await register(page);
+  await goLive(page, title);
+  await expect(page.getByLabel("เพชรที่ได้รับ")).toHaveText("0 เพชร");
+
+  const guest = await newPage(browser);
+  await guest.goto("/");
+  await guest.getByRole("link", { name: title }).click({ timeout: 15_000 });
+  await guest.getByRole("button", { name: "เลือกของขวัญ" }).click();
+  await expect(guest.getByRole("link", { name: "เข้าสู่ระบบเพื่อส่งของขวัญ" })).toHaveAttribute("href", `/login?next=${new URL(guest.url()).pathname}`);
+  await guest.getByRole("button", { name: "ปิด", exact: true }).click();
+
+  const fan = await newPage(browser);
+  await register(fan, { name: "ต้นข้าว" });
+  await fan.goto(guest.url());
+  await fan.getByRole("button", { name: "เลือกของขวัญ" }).click();
+  await expect(fan.getByLabel("เหรียญคงเหลือ")).toHaveText("1,000");
+  await fan.getByRole("button", { name: /มะม่วง/ }).click();
+  await fan.getByRole("button", { name: "×5", exact: true }).click();
+  await fan.getByRole("button", { name: "ส่ง 100 เหรียญ" }).click();
+
+  for (const screen of [page, guest, fan]) {
+    const banner = screen.getByRole("log", { name: "ของขวัญ" });
+    await expect(banner).toContainText("ต้นข้าว", { timeout: 3_000 });
+    await expect(banner).toContainText("ส่งมะม่วง");
+    await expect(banner).toContainText("×5");
+  }
+  await expect(fan.getByLabel("เหรียญคงเหลือ")).toHaveText("900");
+  await expect(page.getByLabel("เพชรที่ได้รับ")).toHaveText("100 เพชร");
+  await fan.getByRole("button", { name: /จรวด/ }).click();
+  await expect(fan.getByRole("button", { name: "เหรียญไม่พอ" })).toBeDisabled();
+
+  await page.getByRole("button", { name: "จบไลฟ์" }).click();
+  await page.getByLabel("ยืนยันจบไลฟ์").getByRole("button", { name: "จบไลฟ์" }).click();
+  await expect(page.getByRole("listitem")).toHaveText(["ต้นข้าว100 เหรียญ"]);
+});
+
+test("กดซ้ำไม่หักซ้ำ ส่งพร้อมกันเกินยอดไม่ได้ และกันคนที่ไม่มีสิทธิ์", async ({ page, browser }) => {
+  await register(page);
+  const title = `เหรียญ ${unique()}`;
+  await goLive(page, title);
+  const fan = await newPage(browser);
+  await register(fan);
+  await fan.goto("/");
+  const link = await fan.getByRole("link", { name: title }).getAttribute("href", { timeout: 15_000 });
+  const url = `/api/rooms/${link!.split("/").at(-1)}/gifts`;
+  const send = (giftId: string, key: string = randomUUID(), quantity = 1, from = fan) => from.request.post(url, { data: { giftId, quantity, key } });
+  const coins = async () => (await (await fan.request.get("/api/gifts")).json()).wallet.coins;
+  const statuses = async (sends: ReturnType<typeof send>[]) => (await Promise.all(sends)).map((r) => r.status()).sort();
+
+  const key = randomUUID();
+  expect(await statuses(Array.from({ length: 8 }, () => send("mic", key)))).toEqual(Array(8).fill(200));
+  expect(await coins()).toBe(900);
+  await expect(page.getByLabel("เพชรที่ได้รับ")).toHaveText("100 เพชร");
+  // key เดิมแต่เปลี่ยนคำสั่ง
+  expect((await send("rose", key)).status()).toBe(409);
+  // มี 900 ซื้อชิ้นละ 500 ได้ชิ้นเดียว
+  expect(await statuses(Array.from({ length: 5 }, () => send("tuktuk")))).toEqual([200, 402, 402, 402, 402]);
+  expect(await coins()).toBe(400);
+  expect((await fan.request.post("/api/wallet/trial")).status()).toBe(409);
+
+  expect((await send("rose", randomUUID(), -5)).status()).toBe(400);
+  expect((await send("rose", randomUUID(), 1, page)).status()).toBe(403);
+  const stranger = await newPage(browser);
+  expect((await stranger.request.post(url, { data: {} })).status()).toBe(401);
+  await register(stranger, { birthDate: `${new Date().getUTCFullYear() - 15}-01-01` });
+  expect((await send("rose", randomUUID(), 1, stranger)).status()).toBe(403);
+
+  await page.getByRole("button", { name: "จบไลฟ์" }).click();
+  await page.getByLabel("ยืนยันจบไลฟ์").getByRole("button", { name: "จบไลฟ์" }).click();
+  await expect(page.getByText("ผู้สนับสนุนสูงสุด")).toBeVisible();
+  expect((await send("rose")).status()).toBe(409);
+  expect(await coins()).toBe(400);
+});

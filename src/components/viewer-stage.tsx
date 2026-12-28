@@ -4,14 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { request, wait } from "@/lib/client";
 import type { Room } from "@/lib/rooms";
 import { onLost, watch } from "@/lib/webrtc";
+import { GiftFeed } from "./gift-feed";
+import { GiftSheet } from "./gift-sheet";
 import { Icon } from "./icons";
 
-export function ViewerStage({ initial }: { initial: Room }) {
+export function ViewerStage({ initial, viewer }: { initial: Room; viewer: "guest" | "member" | "host" }) {
   const video = useRef<HTMLVideoElement>(null);
   const [room, setRoom] = useState(initial);
   const [playing, setPlaying] = useState(false);
   const [stalled, setStalled] = useState(false);
   const [silent, setSilent] = useState(false);
+  const [gifting, setGifting] = useState(false);
   const ended = room.status === "ended";
   const id = initial.id;
 
@@ -127,9 +130,14 @@ export function ViewerStage({ initial }: { initial: Room }) {
       {!ended && (
         <div className="caption">
           {silent && playing && <button className="primary" onClick={unmute}>แตะเพื่อเปิดเสียง</button>}
-          <p>{room.title}</p>
+          <GiftFeed roomId={id} />
+          <div className="row between bottom">
+            <p>{room.title}</p>
+            {viewer !== "host" && <button className="round gift-button" onClick={() => setGifting(true)} aria-label="เลือกของขวัญ"><Icon name="gift" /></button>}
+          </div>
         </div>
       )}
+      {!ended && gifting && <GiftSheet roomId={id} onClose={() => setGifting(false)} />}
     </main>
   );
 }

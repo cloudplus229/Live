@@ -16,6 +16,23 @@ export async function query<T extends pg.QueryResultRow>(sql: string, params: un
   return (await pool().query<T>(sql, params)).rows;
 }
 
+/** ทำงานทั้งหมดสำเร็จพร้อมกัน หรือไม่เกิดขึ้นเลย */
+export async function transaction<T>(work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool().connect();
+  let broken: Error | undefined;
+  try {
+    await client.query("BEGIN");
+    const result = await work(client);
+    await client.query("COMMIT");
+    return result;
+  } catch (e) {
+    await client.query("ROLLBACK").catch((failure: Error) => (broken = failure));
+    throw e;
+  } finally {
+    client.release(broken);
+  }
+}
+
 export function isUniqueViolation(e: unknown): boolean {
   return typeof e === "object" && e !== null && (e as { code?: string }).code === "23505";
 }
