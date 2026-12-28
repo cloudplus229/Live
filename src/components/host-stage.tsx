@@ -3,8 +3,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clock, message, request, RequestError, wait } from "@/lib/client";
 import type { Room } from "@/lib/rooms";
+import type { Supporter } from "@/lib/wallet";
 import { CATEGORIES } from "@/lib/validate";
 import { onLost, publish, type Connection } from "@/lib/webrtc";
+import { GiftFeed } from "./gift-feed";
 import { Icon } from "./icons";
 
 type Facing = "user" | "environment";
@@ -38,6 +40,7 @@ export function HostStage({ resume }: { resume: Resume }) {
   const [confirming, setConfirming] = useState(false);
   const [error, setError] = useState("");
   const [room, setRoom] = useState<Room | null>(null);
+  const [supporters, setSupporters] = useState<Supporter[]>([]);
   const [now, setNow] = useState(() => Date.now());
 
   const openCamera = useCallback(async () => {
@@ -102,6 +105,11 @@ export function HostStage({ resume }: { resume: Resume }) {
       document.removeEventListener("visibilitychange", keepAwake);
       void lock?.release().catch(() => {});
     };
+  }, [phase, roomId]);
+
+  useEffect(() => {
+    if (phase !== "ended" || !roomId) return;
+    request<{ supporters: Supporter[] }>(`/api/rooms/${roomId}/supporters`).then((r) => setSupporters(r.supporters), () => {});
   }, [phase, roomId]);
 
   function finish() {
@@ -207,7 +215,14 @@ export function HostStage({ resume }: { resume: Resume }) {
         <dl className="stats">
           <div><dt>เวลาไลฟ์</dt><dd>{clock(seconds)}</dd></div>
           <div><dt>ผู้ชมพร้อมกันสูงสุด</dt><dd>{(room?.peakViewers ?? 0).toLocaleString("th-TH")} คน</dd></div>
+          <div><dt>เพชรที่ได้รับ</dt><dd>{(room?.diamonds ?? 0).toLocaleString("th-TH")}</dd></div>
         </dl>
+        {supporters.length > 0 && (
+          <section>
+            <h2>ผู้สนับสนุนสูงสุด</h2>
+            <ol className="supporters">{supporters.map((s, i) => <li key={i}><span>{s.name}</span><strong>{s.coins.toLocaleString("th-TH")} เหรียญ</strong></li>)}</ol>
+          </section>
+        )}
         <span className="grow" />
         {/* โหลดหน้าใหม่ทั้งหน้าเพื่อเปิดกล้องและเริ่มห้องใหม่ */}
         <a className="primary" href="/go-live">ไลฟ์อีกครั้ง</a>
@@ -227,7 +242,9 @@ export function HostStage({ resume }: { resume: Resume }) {
             <span className="grow" />
             <button className="pill" onClick={() => setConfirming(true)}>จบไลฟ์</button>
           </div>
+          <p className="pill diamonds"><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span></p>
           <div className="caption">
+            <GiftFeed roomId={room!.id} onGift={(gift) => setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) })} />
             {error && <p role="alert">{error}</p>}
             <div className="controls">
               <button aria-pressed={mic} onClick={() => toggle("audio")}>{mic ? "ปิดไมค์" : "เปิดไมค์"}</button>

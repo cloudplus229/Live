@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ViewerStage } from "@/components/viewer-stage";
 import { getRoom } from "@/lib/rooms";
+import { currentUser } from "@/lib/session";
 import { isUuid } from "@/lib/validate";
 
 type Props = { params: Promise<{ id: string }> };
@@ -20,5 +21,6 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 export default async function RoomPage(props: Props) {
   const room = await load(props);
   if (!room) notFound();
-  return <ViewerStage initial={room} />;
+  const user = await currentUser();
+  return <ViewerStage initial={room} viewer={!user ? "guest" : user.id === room.hostId ? "host" : "member"} />;
 }

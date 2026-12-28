@@ -1,0 +1,18 @@
+import { HttpError, limit, readJson, respond } from "@/lib/api";
+import { publishEvent } from "@/lib/events";
+import { requireRoom, type RoomContext } from "@/lib/room-access";
+import { currentUser } from "@/lib/session";
+import { ageOn, MIN_GIFT_AGE, parseGift } from "@/lib/validate";
+import { getWallet, sendGift } from "@/lib/wallet";
+
+export const POST = (request: Request, context: RoomContext) =>
+  respond(async () => {
+    const user = await currentUser();
+    if (!user) throw new HttpError(401, "เข้าสู่ระบบก่อนส่งของขวัญ");
+    if (ageOn(user.birthDate) < MIN_GIFT_AGE) throw new HttpError(403, `ผู้ส่งของขวัญต้องอายุ ${MIN_GIFT_AGE} ปีขึ้นไป`);
+    limit(`gift:${user.id}`, 120, 60_000);
+    const room = await requireRoom(context);
+    const { event } = await sendGift({ roomId: room.id, senderId: user.id, senderName: user.displayName, ...parseGift(await readJson(request)) });
+    if (event) publishEvent(room.id, { type: "gift", gift: event });
+    return { wallet: await getWallet(user.id) };
+  });

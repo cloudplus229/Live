@@ -1,5 +1,6 @@
 export const CATEGORIES = ["ดนตรี", "พูดคุย", "เกม", "อาหาร", "ศิลปะ", "อื่น ๆ"];
 export const MIN_HOST_AGE = 18;
+export const MIN_GIFT_AGE = 18;
 
 export class InputError extends Error {}
 
@@ -26,6 +27,17 @@ export function parseRoom(input: Record<string, unknown>) {
   if (title.length < 1 || title.length > 50) throw new InputError("ชื่อห้องต้องยาว 1 ถึง 50 ตัวอักษร");
   if (!CATEGORIES.includes(category)) throw new InputError("เลือกหมวดก่อน");
   return { title, category };
+}
+
+export const MAX_GIFT_QUANTITY = 99;
+
+export function parseGift(input: Record<string, unknown>) {
+  const { quantity } = input;
+  const giftId = text(input.giftId);
+  const key = text(input.key);
+  if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_GIFT_QUANTITY) throw new InputError("จำนวนของขวัญไม่ถูกต้อง");
+  if (!giftId || !isUuid(key)) throw new InputError("ข้อมูลไม่ถูกต้อง");
+  return { giftId, quantity, key };
 }
 
 export function ageOn(birthDate: string, today = new Date()): number {
