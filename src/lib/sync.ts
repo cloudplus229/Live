@@ -1,18 +1,69 @@
-import { query } from "./db";
-import { cutStream, listStreams, roomIdFromPath } from "./media";
+import { query, transaction } from "./db";
+import { cutStream, listStreams, originPath, roomIdFromPath } from "./media";
+import { listNodes } from "./nodes";
 
 export const DROP_GRACE_SECONDS = 60;
 const EVERY_MS = 3000;
 
 /**
- * อ่านสถานะจริงจาก MediaMTX แล้วบันทึกลงฐานข้อมูล
- * ถ้าต่อ MediaMTX ไม่ได้จะโยนข้อผิดพลาดก่อนแตะฐานข้อมูล ห้องจึงไม่ถูกปิดเพราะเซิร์ฟเวอร์วิดีโอล่ม
+ * เว็บทุกเครื่องเรียกฟังก์ชันนี้ แต่แต่ละรอบมีเครื่องเดียวที่ได้ทำงาน ถ้าเครื่องนั้นล่ม เครื่องอื่นทำต่อในรอบถัดไป
+ * คืน true เมื่อเครื่องนี้เป็นผู้ทำงานในรอบนี้
  */
-export async function syncOnce(resumed: boolean): Promise<void> {
-  const streams = (await listStreams()).flatMap((s) => {
-    const id = roomIdFromPath(s.name);
-    return id && s.ready ? [{ id, stream: s }] : [];
+export async function syncOnce(): Promise<boolean> {
+  const result = await transaction(async (client) => {
+    const [state] = (
+      await client.query<{ resumed: boolean }>(
+        `SELECT last_ok_at < now() - interval '15 seconds' AS resumed FROM sync_state
+         WHERE last_run_at < now() - make_interval(secs => $1) FOR UPDATE SKIP LOCKED`,
+        [(EVERY_MS - 500) / 1000],
+      )
+    ).rows;
+    if (!state) return "skipped";
+    const reachable = await updateRooms(state.resumed);
+    await client.query("UPDATE sync_state SET last_run_at = clock_timestamp(), last_ok_at = CASE WHEN $1 THEN clock_timestamp() ELSE last_ok_at END", [reachable]);
+    return reachable ? "done" : "unreachable";
   });
+  if (result === "unreachable") throw new Error("ติดต่อเครื่องวิดีโอไม่ได้เลยสักเครื่อง");
+  return result === "done";
+}
+
+/**
+ * อ่านสถานะจริงจากเครื่องวิดีโอทุกเครื่อง แล้วบันทึกลงฐานข้อมูล
+ * ถ้าติดต่อไม่ได้เลยจะไม่แตะห้อง เพราะปัญหาน่าจะอยู่ที่เครือข่ายของเว็บ
+ * ถ้าล่มบางเครื่อง ผู้ไลฟ์ในเครื่องนั้นมีเวลาผ่อนผันเพื่อต่อเข้าเครื่องใหม่
+ */
+async function updateRooms(resumed: boolean): Promise<boolean> {
+  const nodes = (
+    await Promise.all(
+      (await listNodes()).map(async (node) => {
+        try {
+          return { node, streams: await listStreams(node) };
+        } catch (e) {
+          console.error(`ติดต่อเครื่องวิดีโอ ${node.name} ไม่ได้:`, e instanceof Error ? e.message : e);
+          return null;
+        }
+      }),
+    )
+  ).filter((n) => n !== null);
+  if (nodes.length === 0) return false;
+
+  await query(
+    "UPDATE media_nodes n SET seen_at = now(), load = s.load FROM unnest($1::text[], $2::int[]) AS s(name, load) WHERE n.name = s.name",
+    [nodes.map((n) => n.node.name), nodes.map((n) => n.streams.reduce((sum, s) => sum + s.readers.length, 0))],
+  );
+
+  const publishing = [];
+  const viewers = new Map<string, number>();
+  for (const { node, streams } of nodes) {
+    for (const stream of streams) {
+      const id = roomIdFromPath(stream.name);
+      if (!id || !stream.ready) continue;
+      if (stream.name === originPath(id)) publishing.push({ id, node, stream });
+      // ไม่นับเครื่องวิดีโออื่นที่มาดึงสัญญาณ
+      viewers.set(id, (viewers.get(id) ?? 0) + stream.readers.filter((r) => r.type === "webRTCSession").length);
+    }
+  }
+
   // หลังขาดการติดต่อ ให้ทุกห้องเริ่มนับเวลาผ่อนผันใหม่
   if (resumed) await query("UPDATE rooms SET last_seen_at = now() WHERE status = 'live'");
   await query(
@@ -21,18 +72,25 @@ export async function syncOnce(resumed: boolean): Promise<void> {
        viewers = coalesce(s.viewers, 0),
        peak_viewers = greatest(r.peak_viewers, coalesce(s.viewers, 0)),
        last_seen_at = CASE WHEN s.id IS NOT NULL THEN now() ELSE r.last_seen_at END
-     FROM rooms x LEFT JOIN unnest($1::uuid[], $2::int[]) AS s(id, viewers) ON s.id = x.id
+     FROM rooms x LEFT JOIN unnest($1::uuid[], $2::text[], $3::int[]) AS s(id, node, viewers) ON s.id = x.id AND s.node = x.origin
      WHERE r.id = x.id AND r.status = 'live'`,
-    [streams.map((s) => s.id), streams.map((s) => s.stream.readers.length)],
+    [publishing.map((p) => p.id), publishing.map((p) => p.node.name), publishing.map((p) => viewers.get(p.id) ?? 0)],
   );
   await query(
     `UPDATE rooms SET status = 'ended', ended_at = now(), viewers = 0
      WHERE status = 'live' AND NOT online AND last_seen_at < now() - make_interval(secs => $1)`,
     [DROP_GRACE_SECONDS],
   );
-  if (streams.length === 0) return;
-  const live = new Set((await query<{ id: string }>("SELECT id FROM rooms WHERE status = 'live'")).map((r) => r.id));
-  for (const { id, stream } of streams) if (!live.has(id)) await cutStream(stream);
+  await query("DELETE FROM rate_limits WHERE reset_at < now()");
+
+  if (publishing.length > 0) {
+    // ตัดห้องที่จบแล้ว และสัญญาณค้างในเครื่องเก่าหลังผู้ไลฟ์ย้ายเครื่อง
+    const origins = new Map((await query<{ id: string; origin: string }>("SELECT id, origin FROM rooms WHERE status = 'live'")).map((r) => [r.id, r.origin]));
+    for (const { id, node, stream } of publishing) {
+      if (origins.get(id) !== node.name) await cutStream(node, stream).catch((e) => console.error("ตัดสัญญาณไม่ได้:", e.message));
+    }
+  }
+  return true;
 }
 
 export function startSync(): void {
@@ -42,9 +100,10 @@ export function startSync(): void {
   let failed = true;
   const loop = async () => {
     try {
-      await syncOnce(failed);
-      if (failed) console.log("ต่อกับ MediaMTX แล้ว");
-      failed = false;
+      if ((await syncOnce()) && failed) {
+        console.log("อัปเดตสถานะห้องได้แล้ว");
+        failed = false;
+      }
     } catch (e) {
       if (!failed) console.error("อัปเดตสถานะห้องไม่ได้:", e instanceof Error ? e.message : e);
       failed = true;

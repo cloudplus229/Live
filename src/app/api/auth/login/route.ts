@@ -11,8 +11,8 @@ export const POST = (request: Request) =>
     const { username, password } = await readJson(request);
     if (typeof username !== "string" || typeof password !== "string" || password.length > 200) throw new HttpError(400, "ข้อมูลไม่ถูกต้อง");
     const name = username.trim().toLowerCase();
-    limit(`login-ip:${clientIp(request)}`, 50, 15 * 60_000);
-    limit(`login:${clientIp(request)}:${name}`, 10, 15 * 60_000);
+    await limit(`login-ip:${clientIp(request)}`, 50, 15 * 60_000);
+    await limit(`login:${clientIp(request)}:${name}`, 10, 15 * 60_000);
     const [user] = await query<{ id: string; password_hash: string }>("SELECT id, password_hash FROM users WHERE lower(username) = $1", [name]);
     const ok = await checkPassword(password, user?.password_hash ?? NO_USER);
     if (!user || !ok) throw new HttpError(401, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");

@@ -8,7 +8,7 @@ import { parseRegistration } from "@/lib/validate";
 export const POST = (request: Request) =>
   respond(async () => {
     // เน็ตมือถือหลายคนใช้ IP เดียวกัน จึงเผื่อไว้มากกว่าคนเดียว
-    limit(`register:${clientIp(request)}`, 30, 60 * 60_000);
+    await limit(`register:${clientIp(request)}`, 30, 60 * 60_000);
     const input = parseRegistration(await readJson(request));
     try {
       const [user] = await query<{ id: string }>(

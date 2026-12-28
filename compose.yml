@@ -1,41 +1,57 @@
-# ชุดติดตั้งบนเซิร์ฟเวอร์ Linux เครื่องเดียว ค่าต่าง ๆ มาจาก .env ที่ deploy/setup.sh สร้างให้
+# ใช้ไฟล์เดียวกันทุกเครื่อง ส่วนไหนรันที่เครื่องไหนกำหนดด้วย COMPOSE_PROFILES ใน .env
+#   เครื่องเดียว  ใช้ deploy/setup.sh ซึ่งเปิดทุกส่วนและคุยกันผ่าน 127.0.0.1
+#   หลายเครื่อง  ดู deploy/scale.env.example
 # ใช้เครือข่ายของเครื่องโดยตรง เพื่อให้วิดีโอไม่ต้องผ่าน NAT ของ Docker
 services:
   caddy:
+    profiles: [lb]
     image: caddy:2-alpine
     network_mode: host
     restart: unless-stopped
     environment:
       DOMAIN: ${DOMAIN:?}
+      WEB_HOSTS: ${WEB_HOSTS:-127.0.0.1:3000}
+      LB_HOST: ${LB_HOST:-127.0.0.1}
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
 
   web:
+    profiles: [web]
+    image: live-web
     build: .
     network_mode: host
     restart: unless-stopped
     depends_on:
-      db: { condition: service_healthy }
+      db: { condition: service_healthy, required: false }
     environment:
-      DATABASE_URL: postgres://live:${POSTGRES_PASSWORD:?}@127.0.0.1:5432/live
+      HOSTNAME: ${PRIVATE_IP:-127.0.0.1}
+      DATABASE_URL: postgres://live:${POSTGRES_PASSWORD:?}@${DB_HOST:-127.0.0.1}:5432/live
       MEDIA_SECRET: ${MEDIA_SECRET:?}
 
   media:
+    profiles: [media]
     image: bluenviron/mediamtx:1.23.0
     network_mode: host
     restart: unless-stopped
     environment:
+      MTX_AUTHHTTPADDRESS: http://${LB_HOST:-127.0.0.1}:3080/api/media/auth
+      MTX_APIADDRESS: ${PRIVATE_IP:-127.0.0.1}:9997
+      MTX_WEBRTCADDRESS: ${PRIVATE_IP:-127.0.0.1}:8889
+      MTX_RTSPADDRESS: ${PRIVATE_IP:-127.0.0.1}:8554
       MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_IP:?}
     volumes: ["./deploy/mediamtx.yml:/mediamtx.yml:ro"]
 
   db:
+    profiles: [db]
     image: postgres:17-alpine
     restart: unless-stopped
+    # เว็บหนึ่งเครื่องใช้ไม่เกิน 21 การเชื่อมต่อ ค่านี้จึงพอสำหรับเว็บราว 9 เครื่อง
+    command: ["postgres", "-c", "max_connections=200"]
     environment:
       POSTGRES_USER: live
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
-    ports: ["127.0.0.1:5432:5432"]
+    ports: ["${PRIVATE_IP:-127.0.0.1}:5432:5432"]
     volumes: ["db:/var/lib/postgresql/data"]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U live -h 127.0.0.1"]

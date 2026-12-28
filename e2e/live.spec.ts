@@ -1,13 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-import { goLive, newPage, register, unique } from "./helpers";
-
-/** ภาพต้องเดินจริง ไม่ใช่แค่ต่อสำเร็จ */
-async function expectMoving(page: Page) {
-  const frames = () => page.locator("video").evaluate((v: HTMLVideoElement) => v.getVideoPlaybackQuality().totalVideoFrames);
-  await expect.poll(frames, { timeout: 20_000 }).toBeGreaterThan(5);
-  const before = await frames();
-  await expect.poll(frames).toBeGreaterThan(before + 10);
-}
+import { expect, test } from "@playwright/test";
+import { expectMoving, goLive, newPage, register, unique } from "./helpers";
 
 test("ผู้ไลฟ์ส่งภาพ ผู้ชมสองคนเห็นภาพและเสียง แล้วจบไลฟ์", async ({ page, browser }) => {
   const title = `ทดสอบ ${unique()}`;
