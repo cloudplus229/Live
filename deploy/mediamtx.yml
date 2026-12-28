@@ -1,0 +1,27 @@
+# เซิร์ฟเวอร์วิดีโอ เปิดเฉพาะ WebRTC และ Control API
+logLevel: info
+authMethod: http
+authHTTPAddress: http://127.0.0.1:3000/api/media/auth
+
+api: true
+apiAddress: 127.0.0.1:9997
+
+webrtc: true
+webrtcAddress: 127.0.0.1:8889
+webrtcTrustedProxies: ["127.0.0.1"]
+# พอร์ตเดียวสำหรับภาพและเสียง ใช้ TCP เมื่อเครือข่ายผู้ใช้ปิด UDP
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: :8189
+# IP สาธารณะตั้งผ่าน MTX_WEBRTCADDITIONALHOSTS ใน compose.yml
+
+rtsp: false
+rtmp: false
+hls: false
+srt: false
+moq: false
+
+paths:
+  "~^live/[0-9a-f-]{36}$":
+    source: publisher
+    # ให้ผู้ไลฟ์ต่อกลับมาแทนสัญญาณเก่าที่ค้างอยู่ได้
+    overridePublisher: true

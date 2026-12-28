@@ -1,0 +1,47 @@
+# ชุดติดตั้งบนเซิร์ฟเวอร์ Linux เครื่องเดียว ค่าต่าง ๆ มาจาก .env ที่ deploy/setup.sh สร้างให้
+# ใช้เครือข่ายของเครื่องโดยตรง เพื่อให้วิดีโอไม่ต้องผ่าน NAT ของ Docker
+services:
+  caddy:
+    image: caddy:2-alpine
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy:/data
+
+  web:
+    build: .
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgres://live:${POSTGRES_PASSWORD:?}@127.0.0.1:5432/live
+      MEDIA_SECRET: ${MEDIA_SECRET:?}
+
+  media:
+    image: bluenviron/mediamtx:1.23.0
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      MTX_WEBRTCADDITIONALHOSTS: ${PUBLIC_IP:?}
+    volumes: ["./deploy/mediamtx.yml:/mediamtx.yml:ro"]
+
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: live
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U live -h 127.0.0.1"]
+      interval: 3s
+      retries: 20
+
+volumes:
+  caddy:
+  db:

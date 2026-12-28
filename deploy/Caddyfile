@@ -1,0 +1,19 @@
+{$DOMAIN} {
+	encode
+
+	# เส้นทางนี้ MediaMTX เรียกจากในเครื่องเท่านั้น
+	respond /api/media/* 404
+
+	@media path_regexp ^/live/[0-9a-f-]+/(whip|whep)(/.*)?$
+	reverse_proxy @media 127.0.0.1:8889
+	reverse_proxy 127.0.0.1:3000
+
+	# เก็บบันทึกการเข้าใช้ 90 วัน
+	log {
+		output file /data/log/access.log {
+			roll_size 100MiB
+			roll_keep 1000
+			roll_keep_for 2160h
+		}
+	}
+}

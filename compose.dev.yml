@@ -1,0 +1,27 @@
+# ฐานข้อมูลและเซิร์ฟเวอร์วิดีโอสำหรับพัฒนาในเครื่อง ใช้ได้ทั้ง Windows, macOS และ Linux
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: live
+      POSTGRES_PASSWORD: live
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["db-dev:/var/lib/postgresql/data"]
+
+  media:
+    image: bluenviron/mediamtx:1.23.0
+    environment:
+      MTX_AUTHHTTPADDRESS: http://host.docker.internal:3000/api/media/auth
+      MTX_APIADDRESS: ":9997"
+      MTX_WEBRTCADDRESS: ":8889"
+      MTX_WEBRTCADDITIONALHOSTS: 127.0.0.1
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports:
+      - "127.0.0.1:8889:8889"
+      - "127.0.0.1:9997:9997"
+      - "127.0.0.1:8189:8189/udp"
+      - "127.0.0.1:8189:8189/tcp"
+    volumes: ["./deploy/mediamtx.yml:/mediamtx.yml:ro"]
+
+volumes:
+  db-dev:
