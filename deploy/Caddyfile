@@ -1,12 +1,17 @@
 {$DOMAIN} {
 	encode
 
-	# เส้นทางนี้ MediaMTX เรียกจากในเครื่องเท่านั้น
+	# เส้นทางนี้ให้เครื่องวิดีโอเรียกผ่านพอร์ต 3080 ด้านล่างเท่านั้น
 	respond /api/media/* 404
 
-	@media path_regexp ^/live/[0-9a-f-]+/(whip|whep)(/.*)?$
-	reverse_proxy @media 127.0.0.1:8889
-	reverse_proxy 127.0.0.1:3000
+	reverse_proxy {$WEB_HOSTS} {
+		lb_policy least_conn
+		lb_try_duration 5s
+		fail_duration 5s
+		health_uri /api/health
+		health_interval 3s
+		health_timeout 2s
+	}
 
 	# เก็บบันทึกการเข้าใช้ 90 วัน
 	log {
@@ -16,4 +21,19 @@
 			roll_keep_for 2160h
 		}
 	}
+}
+
+# เครือข่ายภายใน: เครื่องวิดีโอถามสิทธิ์ผู้ใช้จากเว็บเครื่องที่ยังทำงานอยู่
+http://:3080 {
+	bind {$LB_HOST}
+	handle /api/media/auth {
+		reverse_proxy {$WEB_HOSTS} {
+			lb_try_duration 5s
+			fail_duration 5s
+			health_uri /api/health
+			health_interval 3s
+			health_timeout 2s
+		}
+	}
+	respond 404
 }

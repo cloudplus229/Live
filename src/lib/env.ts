@@ -13,10 +13,4 @@ export const env = {
     if (secret.length < 32) throw new Error("MEDIA_SECRET ต้องยาวอย่างน้อย 32 ตัวอักษร");
     return secret;
   },
-  get mediaApiUrl() {
-    return process.env.MEDIA_API_URL || "http://127.0.0.1:9997";
-  },
-  get mediaPublicUrl() {
-    return (process.env.MEDIA_PUBLIC_URL || "").replace(/\/$/, "");
-  },
 };

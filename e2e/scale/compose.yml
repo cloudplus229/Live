@@ -1,0 +1,39 @@
+# จำลองหลายเครื่องในเครื่องเดียว: LB 1, เว็บ 2, วิดีโอ 3, ฐานข้อมูล 1 ใช้กับ e2e/scale.spec.ts บน Linux
+name: live-scale
+x-web: &web
+  image: live-web
+  restart: unless-stopped
+  depends_on: { db: { condition: service_healthy } }
+  environment:
+    HOSTNAME: 0.0.0.0
+    DATABASE_URL: postgres://live:test@172.30.0.10:5432/live
+    MEDIA_SECRET: test-only-secret-0123456789abcdef0123
+x-media: &media
+  image: bluenviron/mediamtx:1.23.0
+  environment:
+    MTX_AUTHHTTPADDRESS: http://172.30.0.11:3080/api/media/auth
+    MTX_APIADDRESS: ":9997"
+    MTX_WEBRTCADDRESS: ":8889"
+    MTX_RTSPADDRESS: ":8554"
+  volumes: ["../../deploy/mediamtx.yml:/mediamtx.yml:ro"]
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment: { POSTGRES_USER: live, POSTGRES_PASSWORD: test }
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U live -h 127.0.0.1"], interval: 1s, retries: 40 }
+    networks: { private: { ipv4_address: 172.30.0.10 } }
+  lb:
+    image: caddy:2-alpine
+    environment: { DOMAIN: localhost, WEB_HOSTS: "172.30.0.21:3000 172.30.0.22:3000", LB_HOST: 172.30.0.11 }
+    ports: ["127.0.0.1:8443:443"]
+    volumes: ["../../deploy/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    networks: { private: { ipv4_address: 172.30.0.11 } }
+  web1: { <<: *web, networks: { private: { ipv4_address: 172.30.0.21 } } }
+  web2: { <<: *web, networks: { private: { ipv4_address: 172.30.0.22 } } }
+  v1: { <<: *media, networks: { private: { ipv4_address: 172.30.0.31 } } }
+  v2: { <<: *media, networks: { private: { ipv4_address: 172.30.0.32 } } }
+  v3: { <<: *media, networks: { private: { ipv4_address: 172.30.0.33 } } }
+
+networks:
+  private: { ipam: { config: [{ subnet: 172.30.0.0/24 }] } }

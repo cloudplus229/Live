@@ -1,7 +1,7 @@
 import { HttpError, respond } from "@/lib/api";
 import { isUniqueViolation, query } from "@/lib/db";
 import { env } from "@/lib/env";
-import { mediaPath } from "@/lib/media";
+import { assignOrigin } from "@/lib/nodes";
 import { requireHost, type RoomContext } from "@/lib/room-access";
 import { createMediaToken } from "@/lib/token";
 
@@ -16,5 +16,5 @@ export const POST = (_: Request, context: RoomContext) =>
       if (isUniqueViolation(e)) throw new HttpError(409, "คุณมีห้องที่กำลังไลฟ์อยู่แล้ว");
       throw e;
     }
-    return { url: `${env.mediaPublicUrl}/${mediaPath(room.id)}/whip`, token: createMediaToken(room.id, "publish", env.mediaSecret) };
+    return { url: `/media/${await assignOrigin(room.id)}/${room.id}/whip`, token: createMediaToken(room.id, "publish", env.mediaSecret) };
   });

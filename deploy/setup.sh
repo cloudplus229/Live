@@ -13,6 +13,7 @@ fi
 umask 077
 random() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 cat > .env <<EOF
+COMPOSE_PROFILES=lb,web,media,db
 DOMAIN=$1
 PUBLIC_IP=$2
 POSTGRES_PASSWORD=$(random)

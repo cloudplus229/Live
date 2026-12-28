@@ -1,5 +1,6 @@
 import { env } from "@/lib/env";
 import { roomIdFromPath } from "@/lib/media";
+import { isNodeAddress } from "@/lib/nodes";
 import { getRoom } from "@/lib/rooms";
 import { safeEqual, verifyMediaToken } from "@/lib/token";
 
@@ -12,6 +13,8 @@ export async function POST(request: Request): Promise<Response> {
   if (action === "api") return field("user") === "app" && safeEqual(field("password"), env.mediaSecret) ? new Response(null, { status: 204 }) : deny();
   if (action !== "publish" && action !== "read") return deny();
   const roomId = roomIdFromPath(field("path"));
+  // เครื่องวิดีโอของเราดึงสัญญาณต่อกันผ่านเครือข่ายภายใน
+  if (action === "read" && field("protocol") === "rtsp") return roomId && (await isNodeAddress(field("ip"))) ? new Response(null, { status: 204 }) : deny();
   if (!roomId || field("protocol") !== "webrtc" || !verifyMediaToken(field("token"), roomId, action, env.mediaSecret)) return deny();
   return (await getRoom(roomId))?.status === "live" ? new Response(null, { status: 204 }) : deny();
 }

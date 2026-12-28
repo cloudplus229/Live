@@ -1,4 +1,5 @@
-# เซิร์ฟเวอร์วิดีโอ เปิดเฉพาะ WebRTC และ Control API
+# เครื่องวิดีโอ ผู้ใช้ต่อผ่าน WebRTC ส่วน RTSP ใช้เฉพาะระหว่างเครื่องวิดีโอด้วยกัน
+# ที่อยู่ 127.0.0.1 ถูกแทนด้วย IP ภายในจาก compose.yml เมื่อแยกเครื่อง
 logLevel: info
 authMethod: http
 authHTTPAddress: http://127.0.0.1:3000/api/media/auth
@@ -14,7 +15,9 @@ webrtcLocalUDPAddress: :8189
 webrtcLocalTCPAddress: :8189
 # IP สาธารณะตั้งผ่าน MTX_WEBRTCADDITIONALHOSTS ใน compose.yml
 
-rtsp: false
+rtsp: true
+rtspAddress: 127.0.0.1:8554
+rtspTransports: [tcp]
 rtmp: false
 hls: false
 srt: false
@@ -25,3 +28,8 @@ paths:
     source: publisher
     # ให้ผู้ไลฟ์ต่อกลับมาแทนสัญญาณเก่าที่ค้างอยู่ได้
     overridePublisher: true
+  # ดึงจากเครื่องต้นทางเมื่อมีคนดู และเลิกดึงเมื่อไม่มีใครดูแล้ว
+  "~^relay/([0-9.]+)/([0-9a-f-]{36})$":
+    source: rtsp://$G1:8554/live/$G2
+    rtspTransport: tcp
+    sourceOnDemand: true

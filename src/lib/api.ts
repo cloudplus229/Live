@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { query } from "./db";
 import { InputError } from "./validate";
 
 export class HttpError extends Error {
@@ -28,18 +29,17 @@ export async function readJson(request: Request): Promise<Record<string, unknown
   return body as Record<string, unknown>;
 }
 
-const attempts = new Map<string, { count: number; reset: number }>();
-
-/** จำกัดจำนวนครั้งต่อกุญแจ เก็บในหน่วยความจำ พอสำหรับเว็บโปรเซสเดียว */
-export function limit(key: string, max: number, windowMs: number): void {
-  const now = Date.now();
-  if (attempts.size > 10_000) for (const [k, v] of attempts) if (v.reset < now) attempts.delete(k);
-  const entry = attempts.get(key);
-  if (!entry || entry.reset < now) {
-    attempts.set(key, { count: 1, reset: now + windowMs });
-    return;
-  }
-  if (++entry.count > max) throw new HttpError(429, "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่");
+/** จำกัดจำนวนครั้งต่อกุญแจ เก็บในฐานข้อมูลเพื่อให้เว็บทุกเครื่องนับรวมกัน */
+export async function limit(key: string, max: number, windowMs: number): Promise<void> {
+  const [{ count }] = await query<{ count: number }>(
+    `INSERT INTO rate_limits AS r (key, count, reset_at) VALUES ($1, 1, now() + make_interval(secs => $2))
+     ON CONFLICT (key) DO UPDATE SET
+       count = CASE WHEN r.reset_at < now() THEN 1 ELSE r.count + 1 END,
+       reset_at = CASE WHEN r.reset_at < now() THEN excluded.reset_at ELSE r.reset_at END
+     RETURNING count`,
+    [key, windowMs / 1000],
+  );
+  if (count > max) throw new HttpError(429, "ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่");
 }
 
 /** Caddy เขียนทับ X-Forwarded-For ด้วย IP จริงของผู้ใช้ */

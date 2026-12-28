@@ -13,11 +13,13 @@ export type Room = {
   hostName: string;
   startedAt: string | null;
   endedAt: string | null;
+  /** ชื่อเครื่องวิดีโอที่ผู้ไลฟ์ส่งภาพเข้า */
+  origin: string | null;
 };
 
 const SELECT = `SELECT r.id, r.title, r.category, r.status, r.online, r.viewers, r.peak_viewers AS "peakViewers",
   r.diamonds::float8 AS diamonds,
-  r.host_id AS "hostId", u.display_name AS "hostName", r.started_at AS "startedAt", r.ended_at AS "endedAt"
+  r.host_id AS "hostId", u.display_name AS "hostName", r.started_at AS "startedAt", r.ended_at AS "endedAt", r.origin
   FROM rooms r JOIN users u ON u.id = r.host_id`;
 
 export async function getRoom(id: string): Promise<Room | null> {
