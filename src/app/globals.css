@@ -192,3 +192,8 @@ button:disabled { opacity: 0.55; cursor: default; }
   .card-meta { display: block; min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
   .card-bar { padding: 6px 2px; font-size: 14px; }
 }
+
+.cover-picker { display: flex; align-items: center; gap: 12px; }
+.cover-preview { flex: none; display: grid; place-items: center; width: 64px; height: 69px; padding: 0; overflow: hidden; border: 1px dashed var(--edge); border-radius: 10px; background: var(--panel); font-size: 28px; }
+.cover-preview:has(img) { border-style: solid; }
+.cover-preview img { width: 100%; height: 100%; object-fit: cover; }
