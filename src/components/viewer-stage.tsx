@@ -22,6 +22,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
   const [playing, setPlaying] = useState(false);
   const [stalled, setStalled] = useState(false);
   const [silent, setSilent] = useState(false);
+  const [wide, setWide] = useState(false);
   const [sheet, setSheet] = useState<{ kind: "gift"; gift?: string } | { kind: "coins" } | null>(null);
   const desktop = useDesktop();
   const ended = room.status === "ended";
@@ -100,7 +101,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
     <main className={`stage watch${ended ? " over no-bar" : viewer === "host" ? " no-bar" : ""}`}>
       {/* รายการในแถบข้างและไลฟ์ที่แนะนำมีเฉพาะบนคอม */}
       {desktop && <AutoRefresh seconds={30} />}
-      <video ref={video} autoPlay playsInline onPlaying={() => setPlaying(true)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
+      <video ref={video} className={wide ? "wide" : undefined} autoPlay playsInline onPlaying={() => setPlaying(true)} onResize={(e) => setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
       {ended ? (
         <div className="center">
           <h1>ไลฟ์นี้จบแล้ว</h1>
