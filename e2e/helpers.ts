@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { expect, type Browser, type Page } from "@playwright/test";
 
 export const unique = () => `u${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
@@ -27,4 +28,19 @@ export async function expectMoving(page: Page) {
   await expect.poll(frames, { timeout: 20_000 }).toBeGreaterThan(5);
   const before = await frames();
   await expect.poll(frames).toBeGreaterThan(before + 10);
+}
+
+// ต้องมี DATABASE_URL เพราะสิทธิ์แอดมินให้ได้จากเซิร์ฟเวอร์เท่านั้น
+const grant = (username: string) => execFileSync("node", ["scripts/admin.mjs", "grant", username], { env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live" } });
+
+export async function username(page: Page): Promise<string> {
+  await page.goto("/me");
+  return (await page.getByText(/^@u/).innerText()).slice(1);
+}
+
+export async function newAdmin(browser: Browser): Promise<Page> {
+  const page = await newPage(browser);
+  await register(page, { name: "แอดมิน" });
+  grant(await username(page));
+  return page;
 }

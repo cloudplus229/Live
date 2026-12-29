@@ -1,25 +1,9 @@
-import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
-import { expect, test, type Browser, type Page } from "@playwright/test";
-import { goLive, newPage, register, unique } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { goLive, newAdmin, newPage, register, unique, username } from "./helpers";
 
 // นับโควตาสมัครสมาชิกแยกจากไฟล์อื่น ไม่ให้รวมกันแล้วเกิน 30 คนต่อชั่วโมง
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.9.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}` } });
-
-// ต้องมี DATABASE_URL เพราะสิทธิ์แอดมินให้ได้จากเซิร์ฟเวอร์เท่านั้น
-const grant = (username: string) => execFileSync("node", ["scripts/admin.mjs", "grant", username], { env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live" } });
-
-async function username(page: Page): Promise<string> {
-  await page.goto("/me");
-  return (await page.getByText(/^@u/).innerText()).slice(1);
-}
-
-async function newAdmin(browser: Browser): Promise<Page> {
-  const page = await newPage(browser);
-  await register(page, { name: "แอดมิน" });
-  grant(await username(page));
-  return page;
-}
 
 async function openMember(admin: Page, name: string): Promise<string> {
   await admin.goto(`/admin?q=${name}`);
@@ -160,22 +144,4 @@ test("เพิ่มของขวัญ เปลี่ยนราคา ซ
   expect((await send(25)).status()).toBe(404);
   await admin.goto("/admin/log");
   await expect(admin.getByText(`แก้ของขวัญ ${name}: ราคา 15 เป็น 25`)).toBeVisible();
-});
-
-// ค่านี้มีผลทั้งเว็บ จึงตรวจผ่าน API แล้วคืนค่าเดิมทันที
-test("ปิดสิทธิ์ไลฟ์ของสมาชิกใหม่ได้ คนเดิมไม่เปลี่ยน", async ({ browser }) => {
-  const admin = await newAdmin(browser);
-  const set = async (on: boolean) => expect((await admin.request.post("/api/admin/settings", { data: { newUsersCanHost: on } })).ok()).toBe(true);
-  const late = await newPage(browser);
-  await set(false);
-  try {
-    const name = unique();
-    await late.request.post("/api/auth/register", { data: { username: name, displayName: "มาใหม่", password: "password-123", birthDate: "1995-05-05" } });
-  } finally {
-    await set(true);
-  }
-  await late.goto("/go-live");
-  await expect(late.getByText("บัญชีนี้ยังไม่มีสิทธิ์ไลฟ์")).toBeVisible();
-  await admin.goto("/go-live");
-  await expect(admin.getByLabel("ชื่อห้อง")).toBeVisible();
 });

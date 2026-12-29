@@ -6,6 +6,10 @@ export default defineConfig({
   timeout: 180_000,
   fullyParallel: true,
   workers: 3,
+  projects: [
+    { name: "main", testIgnore: /settings/ },
+    { name: "settings", testMatch: /settings/, dependencies: ["main"] },
+  ],
   use: {
     baseURL: process.env.BASE_URL ?? "http://localhost:3000",
     ignoreHTTPSErrors: !!process.env.BASE_URL,
