@@ -18,7 +18,7 @@ export async function Shell({ user, current, children }: { user: User | null; cu
     <div className={room ? "shell in-room" : "shell"}>
       <aside className="sidebar">
         <Link className="brand" href="/">
-          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32"><rect x="5" y="10" width="14" height="12" rx="3" fill="#ffb627" /><path d="M20 15l7-4v10l-7-4z" fill="#ffb627" /></svg>
+          <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32" fill="var(--coral)"><rect x="5" y="10" width="14" height="12" rx="3" /><path d="M20 15l7-4v10l-7-4z" /></svg>
           Live
         </Link>
         <nav aria-label="เมนูหลัก">
