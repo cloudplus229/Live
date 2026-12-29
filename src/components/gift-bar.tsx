@@ -17,7 +17,7 @@ export function GiftBar({ onGift, onCoins }: { onGift: (id?: string) => void; on
       <div className="gift-bar-list">
         {gifts.map((g) => (
           <button key={g.id} onClick={() => onGift(g.id)}>
-            <GiftArt id={g.id} />
+            <GiftArt src={g.image} />
             <span>{g.name}</span>
             <span className="price"><Icon name="coin" size={14} />{g.price.toLocaleString("th-TH")}</span>
           </button>

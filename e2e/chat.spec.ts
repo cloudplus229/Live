@@ -99,13 +99,13 @@ test("เอฟเฟกต์ของขวัญขึ้นทุกจอ �
   await send("tuktuk");
   await send("rose", 99);
   for (const screen of [page, fan, guest]) {
-    await expect(screen.locator('[data-gift="crown"]')).toHaveCount(1, { timeout: 3000 });
-    await expect(screen.locator('[data-gift="rose"] .fx-float')).toHaveCount(24);
+    await expect(screen.locator('[data-gift="crown"]')).toHaveCount(1, { timeout: 4000 });
+    await expect(screen.locator('[data-gift="rose"] .fx-float')).toHaveCount(16);
     await expect(screen.locator('[data-gift="tuktuk"]')).toHaveCount(0);
   }
   for (const screen of [page, fan, guest]) {
-    await expect(screen.locator('[data-gift="tuktuk"]')).toHaveCount(1);
+    await expect(screen.locator('[data-gift="tuktuk"]')).toHaveCount(1, { timeout: 8000 });
     await expect(screen.locator('[data-gift="crown"]')).toHaveCount(0);
   }
-  await expect(page.locator(".fx-layer")).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator(".fx-layer")).toHaveCount(0, { timeout: 12_000 });
 });

@@ -27,7 +27,7 @@ export function LoginScene() {
         </svg>
         {GIFTS.map(({ id, x, y, size, turn }, i) => (
           <span key={id} style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, "--turn": `${turn}deg`, "--from-x": `${((50 - x) / size) * 100}%`, "--from-y": `${((52 - y) / size) * 70}%`, "--wait": `${0.15 + i * 0.07}s` } as CSSProperties}>
-            <GiftArt id={id} />
+            <GiftArt src={`/gifts/${id}.webp`} />
           </span>
         ))}
       </div>

@@ -28,7 +28,7 @@
   .watch .light { color: var(--text); }
   .watch > video { position: static; grid-column: 1; grid-row: 1 / -1; min-height: 0; height: calc(100% - var(--bar)); border-radius: 12px; object-fit: contain; }
   .watch > .center { grid-column: 1 / 2; grid-row: 1 / -1; bottom: var(--bar); border-radius: 12px; }
-  .watch > .fx { grid-column: 1 / 2; grid-row: 1 / -1; bottom: var(--bar); }
+  .watch > .fx { grid-column: 1 / 2; grid-row: 1 / -1; bottom: var(--bar); border-radius: 12px; }
   .watch > .top { grid-column: 1 / 2; grid-row: 1 / -1; bottom: auto; padding: 12px 12px 0; }
   .watch > .top .viewers { display: none; }
   .watch > .under-top { grid-column: 1 / 2; grid-row: 1 / -1; top: 64px; }

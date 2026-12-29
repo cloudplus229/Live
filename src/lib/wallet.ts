@@ -7,10 +7,11 @@ export const TRIAL_COINS = 1000;
 /** เพชรที่ผู้ไลฟ์ได้ต่อหนึ่งเหรียญ ต้องกำหนดส่วนแบ่งจริงก่อนเปิดขายเหรียญ */
 const DIAMONDS_PER_COIN = 1;
 
-export type Gift = { id: string; name: string; price: number };
+export type GiftLook = { image: string; animation: string | null; effect: "float" | "spotlight" | "drive" | "launch" };
+export type Gift = GiftLook & { id: string; name: string; price: number };
 export type Wallet = { coins: number; diamonds: number; trialReady: boolean };
 /** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ */
-export type GiftEvent = { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number };
+export type GiftEvent = GiftLook & { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number };
 
 type Entry = { userId: string | null; currency: "coin" | "diamond"; amount: number };
 
@@ -37,7 +38,7 @@ async function lockWallets(client: pg.PoolClient, userIds: string[]) {
   return new Map(rows.map((r) => [r.user_id, r]));
 }
 
-export const listGifts = () => query<Gift>("SELECT id, name, price FROM gifts WHERE active ORDER BY price");
+export const listGifts = () => query<Gift>("SELECT id, name, price, image, animation, effect FROM gifts WHERE active ORDER BY price");
 
 export async function getWallet(userId: string): Promise<Wallet> {
   const [wallet] = await query<Wallet>(
@@ -80,7 +81,7 @@ export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | n
     }
     if (room.status !== "live") throw new HttpError(409, "ห้องนี้จบไลฟ์แล้ว");
 
-    const gift = (await client.query<Gift>("SELECT id, name, price FROM gifts WHERE id = $1 AND active", [input.giftId])).rows[0];
+    const gift = (await client.query<Gift>("SELECT id, name, price, image, animation, effect FROM gifts WHERE id = $1 AND active", [input.giftId])).rows[0];
     if (!gift) throw new HttpError(404, "ไม่มีของขวัญนี้แล้ว");
     const coins = gift.price * input.quantity;
     if (wallets.get(input.senderId)!.coins < coins) throw new HttpError(402, "เหรียญไม่พอ");
@@ -98,7 +99,8 @@ export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | n
       { userId: null, currency: "diamond", amount: -diamonds },
     ]);
     const [total] = (await client.query<{ diamonds: number }>("UPDATE rooms SET diamonds = diamonds + $2 WHERE id = $1 RETURNING diamonds::float8 AS diamonds", [input.roomId, diamonds])).rows;
-    return { event: { id, sender: input.senderName, giftId: gift.id, name: gift.name, quantity: input.quantity, roomDiamonds: total.diamonds } };
+    const { image, animation, effect } = gift;
+    return { event: { id, sender: input.senderName, giftId: gift.id, name: gift.name, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds } };
   });
 }
 

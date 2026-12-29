@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { message, request } from "@/lib/client";
+import { message, request, RequestError } from "@/lib/client";
 import type { Gift, Wallet } from "@/lib/wallet";
 import { GiftArt } from "./gift-art";
 import { Icon } from "./icons";
@@ -9,26 +9,27 @@ import { Icon } from "./icons";
 const QUANTITIES = [1, 5, 10, 99];
 const number = (n: number) => n.toLocaleString("th-TH");
 
-export function GiftSheet({ roomId, gift: preselected, onClose }: { roomId: string; /** ชิ้นที่เลือกไว้ก่อนเปิด */ gift?: string; onClose: () => void }) {
+export function GiftSheet({ roomId, gift: first = "", onClose }: { roomId: string; /** ของขวัญที่เลือกไว้ตอนเปิด */ gift?: string; onClose: () => void }) {
   const [gifts, setGifts] = useState<Gift[] | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
-  const [chosen, setChosen] = useState("");
+  const [chosen, setChosen] = useState(first);
   const [quantity, setQuantity] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // ใช้ key เดิมจนกว่าจะรู้ผล กดซ้ำหลังเน็ตหลุดจึงไม่ถูกหักสองครั้ง
   const pending = useRef<{ order: string; key: string } | null>(null);
 
-  useEffect(() => {
-    request<{ gifts: Gift[]; wallet: Wallet | null }>("/api/gifts").then(
-      (data) => {
-        setGifts(data.gifts);
-        setWallet(data.wallet);
-        setChosen(preselected ?? data.gifts[0]?.id ?? "");
-      },
-      (e) => setError(message(e)),
-    );
-  }, []);
+  async function load() {
+    try {
+      const data = await request<{ gifts: Gift[]; wallet: Wallet | null }>("/api/gifts");
+      setGifts(data.gifts);
+      setWallet(data.wallet);
+      setChosen((now) => (data.gifts.some((g) => g.id === now) ? now : (data.gifts[0]?.id ?? "")));
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+  useEffect(() => void load(), []);
 
   const gift = gifts?.find((g) => g.id === chosen);
   const cost = (gift?.price ?? 0) * quantity;
@@ -41,6 +42,11 @@ export function GiftSheet({ roomId, gift: preselected, onClose }: { roomId: stri
       return true;
     } catch (e) {
       setError(message(e));
+      // ราคาหรือรายการของขวัญเปลี่ยนไปจากที่เห็น โหลดใหม่แล้วให้ผู้ใช้ตัดสินใจเอง
+      if (e instanceof RequestError && [404, 409].includes(e.status)) {
+        pending.current = null;
+        void load();
+      }
       return false;
     } finally {
       setBusy(false);
@@ -48,9 +54,11 @@ export function GiftSheet({ roomId, gift: preselected, onClose }: { roomId: stri
   }
 
   async function send() {
-    const order = `${chosen}:${quantity}`;
+    if (!gift) return;
+    const { price } = gift;
+    const order = `${chosen}:${quantity}:${price}`;
     if (pending.current?.order !== order) pending.current = { order, key: crypto.randomUUID() };
-    const sent = await run(() => request(`/api/rooms/${roomId}/gifts`, { giftId: chosen, quantity, key: pending.current!.key }));
+    const sent = await run(() => request(`/api/rooms/${roomId}/gifts`, { giftId: chosen, quantity, price, key: pending.current!.key }));
     if (sent) pending.current = null;
   }
 
@@ -64,7 +72,7 @@ export function GiftSheet({ roomId, gift: preselected, onClose }: { roomId: stri
         <div className="gifts">
           {gifts.map((g) => (
             <button key={g.id} aria-pressed={g.id === chosen} onClick={() => setChosen(g.id)}>
-              <GiftArt id={g.id} />
+              <GiftArt src={g.image} size={60} />
               <span>{g.name}</span>
               <span className="small muted">{number(g.price)} เหรียญ</span>
             </button>
@@ -79,7 +87,7 @@ export function GiftSheet({ roomId, gift: preselected, onClose }: { roomId: stri
             {QUANTITIES.map((n) => <button key={n} className="chip" aria-pressed={n === quantity} onClick={() => setQuantity(n)}>×{n}</button>)}
           </div>
           <div className="row between small">
-            <span>เหรียญทดลอง <strong aria-label="เหรียญคงเหลือ">{number(wallet.coins)}</strong></span>
+            <span>เหรียญ <strong aria-label="เหรียญคงเหลือ">{number(wallet.coins)}</strong></span>
             {wallet.trialReady && <button className="text-button" disabled={busy} onClick={() => run(() => request("/api/wallet/trial", {}))}>รับฟรี 1,000 เหรียญ</button>}
           </div>
           <button className="primary" disabled={busy || !gift || cost > wallet.coins} onClick={send}>{cost > wallet.coins ? "เหรียญไม่พอ" : `ส่ง ${number(cost)} เหรียญ`}</button>
