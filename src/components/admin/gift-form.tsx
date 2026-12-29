@@ -53,7 +53,7 @@ export function GiftForm({ gift }: { gift?: AdminGift }) {
           <input type="file" accept="image/webp,image/gif,image/png" onChange={pick("animation")} disabled={busy} />
         </label>
       </div>
-      <p className="small muted">ใช้ภาพจัตุรัสพื้นหลังโปร่งใส PNG หรือ WebP ไม่เกิน 3 MB ภาพเคลื่อนไหวไม่ใส่ก็ได้{draft.animation && <> <button type="button" className="text-button" onClick={() => set({ animation: null })}>เอาภาพเคลื่อนไหวออก</button></>}</p>
+      <p className="small muted">ใช้ภาพจัตุรัสพื้นหลังโปร่งใส PNG หรือ WebP ไม่เกิน 3 MB ภาพนิ่งกว้างราว 192 พิกเซล ภาพเคลื่อนไหวราว 440 พิกเซล ไม่ใส่ก็ได้{draft.animation && <> <button type="button" className="text-button" onClick={() => set({ animation: null })}>เอาภาพเคลื่อนไหวออก</button></>}</p>
       <label className="field"><span>ชื่อ</span><input required maxLength={20} value={draft.name} onChange={(e) => set({ name: e.target.value })} /></label>
       <label className="field"><span>ราคา (เหรียญ)</span><input type="number" inputMode="numeric" required min={1} max={MAX_GIFT_PRICE} step={1} value={price} onChange={(e) => setPrice(e.target.value)} /></label>
       <div className="chips" role="group" aria-label="เอฟเฟกต์">
