@@ -48,15 +48,27 @@ async function negotiate(peer: RTCPeerConnection, url: string, token: string, si
   }
 }
 
+/**
+ * ปกติเบราว์เซอร์เริ่มส่งภาพเล็กมาก (เช่น 180x320) แล้วค่อย ๆ ขยาย ผู้ชมจึงเห็นภาพแตกเมื่อเต็มจอ
+ * สั่งให้คงขนาดภาพไว้ ถ้าเน็ตหรือเครื่องผู้ไลฟ์ไม่พอจะลดความละเอียดของลายภาพและจำนวนเฟรมแทน
+ */
+async function keepResolution(sender: RTCRtpSender): Promise<void> {
+  const parameters: RTCRtpSendParameters & { degradationPreference?: string } = sender.getParameters();
+  parameters.degradationPreference = "maintain-resolution";
+  // เบราว์เซอร์ที่ไม่รองรับค่านี้ยังไลฟ์ได้ตามปกติ
+  await sender.setParameters(parameters).catch(() => {});
+}
+
 export async function publish(url: string, token: string, stream: MediaStream, signal: AbortSignal): Promise<Connection> {
   const peer = new RTCPeerConnection();
   for (const track of stream.getTracks()) {
     if (track.kind === "video") track.contentHint = "motion";
-    peer.addTransceiver(track, {
+    const { sender } = peer.addTransceiver(track, {
       direction: "sendonly",
       streams: [stream],
       sendEncodings: track.kind === "video" ? [{ maxBitrate: MAX_VIDEO_BITRATE, maxFramerate: 30 }] : undefined,
     });
+    if (track.kind === "video") await keepResolution(sender);
   }
   return negotiate(peer, url, token, signal);
 }
