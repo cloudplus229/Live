@@ -6,8 +6,8 @@ import type { Room } from "@/lib/rooms";
 import type { Supporter } from "@/lib/wallet";
 import { CATEGORIES } from "@/lib/validate";
 import { onLost, publish, type Connection } from "@/lib/webrtc";
-import { GiftFeed } from "./gift-feed";
 import { Icon } from "./icons";
+import { RoomFeed } from "./room-feed";
 
 type Facing = "user" | "environment";
 type Resume = { id: string; title: string; category: string } | null;
@@ -242,16 +242,15 @@ export function HostStage({ resume }: { resume: Resume }) {
             <span className="grow" />
             <button className="pill" onClick={() => setConfirming(true)}>จบไลฟ์</button>
           </div>
-          <p className="pill diamonds"><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span></p>
-          <div className="caption">
-            <GiftFeed roomId={room!.id} onGift={(gift) => setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) })} />
+          <p className="pill under-top"><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span></p>
+          <RoomFeed roomId={room!.id} canChat onGift={(gift) => setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) })}>
             {error && <p role="alert">{error}</p>}
             <div className="controls">
               <button aria-pressed={mic} onClick={() => toggle("audio")}>{mic ? "ปิดไมค์" : "เปิดไมค์"}</button>
               <button aria-pressed={camera} onClick={() => toggle("video")}>{camera ? "ปิดกล้อง" : "เปิดกล้อง"}</button>
               <button onClick={flip}>สลับกล้อง</button>
             </div>
-          </div>
+          </RoomFeed>
           {confirming && (
             <section className="sheet form" aria-label="ยืนยันจบไลฟ์">
               <h2>จบไลฟ์ตอนนี้ไหม</h2>

@@ -40,6 +40,16 @@ export function parseGift(input: Record<string, unknown>) {
   return { giftId, quantity, key };
 }
 
+export const MAX_CHAT_LENGTH = 200;
+
+export function parseChat(input: Record<string, unknown>): string {
+  // ตัดอักขระควบคุมและตัวกลับทิศข้อความ ซึ่งใช้ปลอมหรือทำให้แชตของคนอื่นเพี้ยนได้
+  const body = text(input.text).replace(/[\u202a-\u202e\u2066-\u2069]/g, "").replace(/\p{Cc}+/gu, " ").trim();
+  if (body.length > MAX_CHAT_LENGTH) throw new InputError(`ข้อความต้องยาวไม่เกิน ${MAX_CHAT_LENGTH} ตัวอักษร`);
+  if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(body)) throw new InputError("พิมพ์ข้อความก่อน");
+  return body;
+}
+
 export function ageOn(birthDate: string, today = new Date()): number {
   const [y, m, d] = birthDate.split("-").map(Number);
   const had = today.getUTCMonth() + 1 > m || (today.getUTCMonth() + 1 === m && today.getUTCDate() >= d);

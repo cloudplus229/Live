@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ageOn, parseGift, parseRegistration, parseRoom } from "./validate";
+import { ageOn, parseChat, parseGift, parseRegistration, parseRoom } from "./validate";
 
 const today = new Date("2026-12-28T00:00:00Z");
 const valid = { username: "mali_01", displayName: " มะลิ ", password: "password1", birthDate: "2000-02-29" };
@@ -32,3 +32,10 @@ test.each([{ quantity: 0 }, { quantity: -5 }, { quantity: 1.5 }, { quantity: 100
   "ไม่รับของขวัญ %o",
   (change) => expect(() => parseGift({ ...gift, ...change })).toThrow(),
 );
+
+test("แชตตัดช่องว่าง อักขระควบคุม และตัวกลับทิศ แต่เก็บอีโมจิไว้ครบ", () => {
+  expect(parseChat({ text: "  สวัสดี\u0000\n\u202eครับ 👨‍👩‍👧 " })).toBe("สวัสดี ครับ 👨‍👩‍👧");
+  expect(parseChat({ text: "ก".repeat(200) })).toHaveLength(200);
+});
+
+test.each([{ text: "" }, { text: " \n " }, { text: "\u200b\u200d" }, { text: "ก".repeat(201) }, { text: 5 }, {}])("ไม่รับแชต %o", (input) => expect(() => parseChat(input)).toThrow());
