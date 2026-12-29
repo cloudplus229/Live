@@ -3,6 +3,7 @@ const paths = {
   gift: <path d="M4 11h16v9H4zM3 7.5h18V11H3zM12 7.5V20M12 7.5C9 7.5 7 6.5 7 5s3.5-2 5 2.5C13.5 3 17 3.5 17 5s-2 2.5-5 2.5z" />,
   close: <path d="M6 6l12 12M18 6L6 18" />,
   camera: <><rect x="2.5" y="6" width="13" height="12" rx="3" /><path d="M15.5 10.5l6-3v9l-6-3z" /></>,
+  send: <path d="M12 20V5M5.5 11.5L12 5l6.5 6.5" />,
   home: <path d="M4 11l8-7 8 7v9h-5.5v-5.5h-5V20H4z" />,
   user: <><circle cx="12" cy="8" r="4" /><path d="M4.5 20.5c.8-4 3.700-6 7.500-6s6.700 2 7.500 6" /></>,
   coin: <><circle cx="12" cy="12" r="9" /><path d="M12 7.500v9M9 10h4.500a1.700 1.700 0 0 1 0 3.500H9.500" /></>,

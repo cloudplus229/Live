@@ -1,11 +1,12 @@
 import { EventEmitter } from "node:events";
 import pg from "pg";
+import type { ChatMessage } from "./chat";
 import { query } from "./db";
 import { env } from "./env";
 import type { GiftEvent } from "./wallet";
 
 /** เหตุการณ์สดในห้อง ส่งผ่าน LISTEN/NOTIFY ของ PostgreSQL จึงถึงผู้ชมที่ต่ออยู่กับเว็บทุกเครื่อง */
-export type RoomEvent = { type: "gift"; gift: GiftEvent };
+export type RoomEvent = { type: "gift"; gift: GiftEvent } | { type: "chat"; message: ChatMessage };
 
 const CHANNEL = "room_events";
 const CHECK_MS = 15_000;
