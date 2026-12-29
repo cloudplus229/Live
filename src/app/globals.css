@@ -48,6 +48,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 
 .stage { position: relative; height: 100dvh; max-width: calc(100dvh * 0.6); margin: 0 auto; overflow: hidden; background: #0d0a12; }
 .stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+/* ภาพแนวนอนจากกล้องคอม ถ้าขยายเต็มจอแนวตั้งจะเหลือราวหนึ่งในสี่ของภาพและแตก จึงแสดงทั้งภาพแทน */
+@media (orientation: portrait) { .stage video.wide { object-fit: contain; } }
 .stage video.mirror { transform: scaleX(-1); }
 .top { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: center; gap: 8px; padding: calc(14px + env(safe-area-inset-top)) 12px 0; }
 .pill { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--glass); font-weight: 600; }
