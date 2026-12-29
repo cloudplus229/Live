@@ -2,15 +2,17 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { clock, message, request, RequestError, wait } from "@/lib/client";
+import { removeCover, sendCover, snapshot } from "@/lib/cover";
 import type { Room } from "@/lib/rooms";
 import type { Supporter } from "@/lib/wallet";
 import { CATEGORIES } from "@/lib/validate";
 import { onLost, publish, type Connection } from "@/lib/webrtc";
+import { CoverPicker, type Cover } from "./cover-picker";
 import { Icon } from "./icons";
 import { RoomFeed } from "./room-feed";
 
 type Facing = "user" | "environment";
-type Resume = { id: string; title: string; category: string } | null;
+type Resume = { id: string; title: string; category: string; coverUrl?: string } | null;
 
 function cameraError(e: unknown): string {
   const name = e instanceof DOMException ? e.name : "";
@@ -23,19 +25,6 @@ function cameraError(e: unknown): string {
 const videoFor = (facing: Facing): MediaTrackConstraints => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
 
 const COVER_EVERY_MS = 20_000;
-const COVER_SIZE = 640;
-
-async function sendCover(roomId: string, video: HTMLVideoElement): Promise<void> {
-  const { videoWidth: width, videoHeight: height } = video;
-  if (!width || !height) return;
-  const scale = Math.min(1, COVER_SIZE / Math.max(width, height));
-  const canvas = document.createElement("canvas");
-  canvas.width = Math.round(width * scale);
-  canvas.height = Math.round(height * scale);
-  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
-  const image = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
-  if (image) await fetch(`/api/rooms/${roomId}/cover`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image });
-}
 
 export function HostStage({ resume }: { resume: Resume }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -48,6 +37,9 @@ export function HostStage({ resume }: { resume: Resume }) {
   const [facing, setFacing] = useState<Facing>("user");
   const [title, setTitle] = useState(resume?.title ?? "");
   const [category, setCategory] = useState(resume?.category ?? CATEGORIES[0]);
+  const [cover, setCover] = useState<Cover>(resume?.coverUrl ? { url: resume.coverUrl } : null);
+  // เซิร์ฟเวอร์มีรูปที่ผู้ไลฟ์เลือกอยู่แล้วหรือไม่
+  const coverSaved = useRef(!!resume?.coverUrl);
   const [phase, setPhase] = useState<"setup" | "starting" | "live" | "ended">("setup");
   const [connected, setConnected] = useState(false);
   const [mic, setMic] = useState(true);
@@ -122,17 +114,21 @@ export function HostStage({ resume }: { resume: Resume }) {
     };
   }, [phase, roomId]);
 
-  // ส่งภาพปกให้หน้ารวมเป็นระยะ หยุดเมื่อปิดกล้องเพราะภาพจะเป็นสีดำ
+  // ถ้าผู้ไลฟ์ไม่ได้เลือกรูปหน้าปก ส่งภาพจากกล้องเป็นระยะ หยุดเมื่อปิดกล้องเพราะภาพจะเป็นสีดำ
+  const automatic = !cover;
   useEffect(() => {
-    if (phase !== "live" || !roomId || !camera) return;
-    const send = () => video.current && void sendCover(roomId, video.current).catch(() => {});
+    if (phase !== "live" || !roomId || !camera || !automatic) return;
+    const send = async () => {
+      const image = video.current && (await snapshot(video.current));
+      if (image) await sendCover(roomId, image, false).catch(() => {});
+    };
     const first = setTimeout(send, 1000);
     const timer = setInterval(send, COVER_EVERY_MS);
     return () => {
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [phase, roomId, camera]);
+  }, [phase, roomId, camera, automatic]);
 
   useEffect(() => {
     if (phase !== "ended" || !roomId) return;
@@ -182,6 +178,13 @@ export function HostStage({ resume }: { resume: Resume }) {
     try {
       const id = resume?.id ?? draft.current ?? (await request<{ id: string }>("/api/rooms", { title, category })).id;
       if (!resume) draft.current = id;
+      if (cover?.image) {
+        await sendCover(id, cover.image, true);
+        coverSaved.current = true;
+      } else if (!cover && coverSaved.current) {
+        await removeCover(id);
+        coverSaved.current = false;
+      }
       await connect(id, control.signal);
       setRoom((await request<{ room: Room }>(`/api/rooms/${id}`)).room);
       setNow(Date.now());
@@ -304,6 +307,7 @@ export function HostStage({ resume }: { resume: Resume }) {
                 {CATEGORIES.map((c) => <button key={c} type="button" className="chip" aria-pressed={c === category} onClick={() => { setCategory(c); draft.current = null; }}>{c}</button>)}
               </div>
             )}
+            <CoverPicker cover={cover} disabled={phase === "starting"} onChange={setCover} />
             {error && <p className="error" role="alert">{error}</p>}
             {ready ? (
               <button className="primary" disabled={phase === "starting"}>{phase === "starting" ? "กำลังเริ่ม" : resume ? "ไลฟ์ต่อ" : "เริ่มไลฟ์"}</button>

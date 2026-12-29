@@ -32,10 +32,12 @@ test("ภาพปกมาจากไลฟ์จริง และติด�
     await expect(featured.getByRole("link", { name: title })).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await expect.poll(() => featured.locator("video").evaluate((v: HTMLVideoElement) => v.getVideoPlaybackQuality().totalVideoFrames), { timeout: 20_000 }).toBeGreaterThan(5);
+  // ไลฟ์เด่นนับเป็นผู้ชม ถ้าเปิดค้างไว้จะไปเพิ่มจำนวนผู้ชมในการทดสอบอื่น
+  await fan.close();
 
   await page.getByRole("button", { name: "จบไลฟ์" }).click();
   await page.getByLabel("ยืนยันจบไลฟ์").getByRole("button", { name: "จบไลฟ์" }).click();
-  await expect.poll(async () => (await fan.request.get(cover)).status()).toBe(404);
+  await expect.poll(async () => (await page.request.get(cover)).status()).toBe(404);
 });
 
 test("ส่งภาพปกหรือติดตามโดยไม่มีสิทธิ์ไม่ได้", async ({ page, browser }) => {
@@ -55,4 +57,52 @@ test("ส่งภาพปกหรือติดตามโดยไม่�
   expect((await follow(page)).status()).toBe(403);
   await register(other);
   expect((await send(other, Buffer.from("ffd8ff00", "hex"))).status()).toBe(403);
+});
+
+test("รูปหน้าปกที่ผู้ไลฟ์เลือกแสดงบนหน้าแรก ภาพจากกล้องไม่ทับ และลบได้", async ({ page, browser }) => {
+  const title = `รูปปก ${unique()}`;
+  await register(page);
+  const file = page.getByLabel("เลือกไฟล์รูปหน้าปก");
+  await file.setInputFiles({ name: "bad.png", mimeType: "image/png", buffer: Buffer.from("ไม่ใช่รูป") });
+  await expect(page.getByText("เปิดรูปนี้ไม่ได้")).toBeVisible();
+  // รูปใหญ่สีแดงล้วน ต้องถูกย่อก่อนส่ง
+  const png = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement("canvas"), { width: 3000, height: 4000 });
+    const context = canvas.getContext("2d")!;
+    context.fillStyle = "#f00";
+    context.fillRect(0, 0, 3000, 4000);
+    return canvas.toDataURL("image/png").split(",")[1];
+  });
+  await file.setInputFiles({ name: "cover.png", mimeType: "image/png", buffer: Buffer.from(png, "base64") });
+  await expect(page.getByRole("img", { name: "รูปหน้าปกที่เลือก" })).toBeVisible();
+  await goLive(page, title);
+
+  const viewer = await newPage(browser);
+  await viewer.goto("/");
+  const image = viewer.getByRole("link", { name: title }).locator("img");
+  const look = () =>
+    image.evaluate((i: HTMLImageElement) => {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 1, height: 1 });
+      canvas.getContext("2d")!.drawImage(i, 0, 0, 1, 1);
+      const [red, green] = canvas.getContext("2d")!.getImageData(0, 0, 1, 1).data;
+      return { height: i.naturalHeight, red: red > 200, green: green > 60 };
+    });
+  await expect(image).toBeVisible({ timeout: 15_000 });
+  await expect.poll(look).toEqual({ height: 960, red: true, green: false });
+
+  // ภาพจากกล้องที่ส่งตามมาต้องไม่ทับรูปที่เลือก
+  const id = (await viewer.getByRole("link", { name: title }).getAttribute("href"))!.split("/").at(-1);
+  const room = async () => (await (await viewer.request.get(`/api/rooms/${id}`)).json()).room;
+  const before = await room();
+  expect((await page.request.post(`/api/rooms/${id}/cover`, { data: Buffer.from("ffd8ff00", "hex"), headers: { "Content-Type": "image/jpeg" } })).status()).toBe(200);
+  expect((await room()).coverAt).toBe(before.coverAt);
+  expect((await viewer.request.delete(`/api/rooms/${id}/cover`)).status()).toBe(401);
+
+  // กลับมาไลฟ์ต่อ รูปเดิมยังอยู่ ลบแล้วใช้ภาพจากกล้องแทน
+  page.on("dialog", (d) => d.accept());
+  await page.reload();
+  await expect(page.getByRole("img", { name: "รูปหน้าปกที่เลือก" })).toBeVisible();
+  await page.getByRole("button", { name: "ลบรูป" }).click();
+  await page.getByRole("button", { name: "ไลฟ์ต่อ" }).click();
+  await expect.poll(async () => { const r = await room(); return !!r.coverAt && !r.coverCustom; }, { timeout: 25_000 }).toBe(true);
 });

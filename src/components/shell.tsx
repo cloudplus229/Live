@@ -6,20 +6,23 @@ import { Avatar } from "./room-card";
 
 const SHOWN = 5;
 
-/** โครงหน้าหลัก: แถบล่างบนโทรศัพท์ แถบข้างบนจอคอม */
-export async function Shell({ user, current, children }: { user: User | null; current: "home" | "me"; children: React.ReactNode }) {
+/** โครงหน้าหลัก: แถบล่างบนโทรศัพท์ แถบข้างบนจอคอม ในห้องไลฟ์ไม่มีแถบล่าง และเนื้อหาเป็น main ของตัวเอง */
+export async function Shell({ user, current, children }: { user: User | null; current: "home" | "me" | "room"; children: React.ReactNode }) {
   const following = user ? await liveRooms({ followerId: user.id }) : [];
   const goLive = user ? "/go-live" : "/login?next=/go-live";
   const me = user ? "/me" : "/login?next=/me";
   const at = (name: string) => (name === current ? "page" : undefined);
+  const room = current === "room";
+  const Content = room ? "div" : "main";
   return (
-    <div className="shell">
+    <div className={room ? "shell in-room" : "shell"}>
       <aside className="sidebar">
         <Link className="brand" href="/">
           <svg aria-hidden="true" width="34" height="34" viewBox="0 0 32 32" fill="var(--coral)"><rect x="5" y="10" width="14" height="12" rx="3" /><path d="M20 15l7-4v10l-7-4z" /></svg>
           Live
         </Link>
         <nav aria-label="เมนูหลัก">
+          {room && <Link href="/"><Icon name="back" />กลับ</Link>}
           <Link href="/" aria-current={at("home")}><Icon name="home" />สำรวจไลฟ์</Link>
           <Link href={goLive}><Icon name="camera" />เริ่มไลฟ์</Link>
           <Link href={me} aria-current={at("me")}><Icon name="user" />{user ? "โปรไฟล์" : "เข้าสู่ระบบ"}</Link>
@@ -38,12 +41,14 @@ export async function Shell({ user, current, children }: { user: User | null; cu
           {following.length > SHOWN && <Link className="more" href="/?tab=following">ดูทั้งหมด</Link>}
         </section>
       </aside>
-      <main className="content">{children}</main>
-      <nav className="tabbar" aria-label="เมนูหลัก">
-        <Link href="/" aria-current={at("home")}><Icon name="home" />หน้าแรก</Link>
-        <Link className="tabbar-live" href={goLive} aria-label="เริ่มไลฟ์"><Icon name="camera" size={28} /></Link>
-        <Link href={me} aria-current={at("me")}><Icon name="user" />{user ? "โปรไฟล์" : "เข้าสู่ระบบ"}</Link>
-      </nav>
+      <Content className="content">{children}</Content>
+      {!room && (
+        <nav className="tabbar" aria-label="เมนูหลัก">
+          <Link href="/" aria-current={at("home")}><Icon name="home" />หน้าแรก</Link>
+          <Link className="tabbar-live" href={goLive} aria-label="เริ่มไลฟ์"><Icon name="camera" size={28} /></Link>
+          <Link href={me} aria-current={at("me")}><Icon name="user" />{user ? "โปรไฟล์" : "เข้าสู่ระบบ"}</Link>
+        </nav>
+      )}
     </div>
   );
 }

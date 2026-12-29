@@ -5,15 +5,15 @@ import type { Room } from "@/lib/rooms";
 import { keepWatching } from "@/lib/webrtc";
 import { Icon } from "./icons";
 import { coverUrl } from "./room-card";
-
-/** ต้องตรงกับจุดเปลี่ยนเป็นหน้าจอคอมใน globals.css */
-const DESKTOP = "(min-width: 900px)";
+import { useDesktop } from "./use-desktop";
 
 /** ไลฟ์เด่นบนจอคอม เล่นภาพจริงแบบไม่มีเสียง บนโทรศัพท์จะไม่ต่อวิดีโอเลย */
 export function Featured({ rooms }: { rooms: Room[] }) {
   const video = useRef<HTMLVideoElement>(null);
   const [chosen, setChosen] = useState(rooms[0].id);
-  const [active, setActive] = useState(false);
+  const desktop = useDesktop();
+  const [visible, setVisible] = useState(false);
+  const active = desktop && visible;
   const [playing, setPlaying] = useState(false);
   // ห้องที่เลือกอาจจบไปแล้วหลังรายการอัปเดต
   const index = Math.max(0, rooms.findIndex((r) => r.id === chosen));
@@ -25,15 +25,10 @@ export function Featured({ rooms }: { rooms: Room[] }) {
 
   // แท็บที่ซ่อนอยู่ไม่ควรใช้เน็ตและไม่ควรนับเป็นผู้ชม
   useEffect(() => {
-    const desktop = window.matchMedia(DESKTOP);
-    const update = () => setActive(desktop.matches && document.visibilityState === "visible");
+    const update = () => setVisible(document.visibilityState === "visible");
     update();
-    desktop.addEventListener("change", update);
     document.addEventListener("visibilitychange", update);
-    return () => {
-      desktop.removeEventListener("change", update);
-      document.removeEventListener("visibilitychange", update);
-    };
+    return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
   useEffect(() => {
