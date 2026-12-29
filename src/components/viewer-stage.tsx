@@ -5,6 +5,7 @@ import { request } from "@/lib/client";
 import type { Room } from "@/lib/rooms";
 import { keepWatching } from "@/lib/webrtc";
 import { Audience } from "./audience";
+import { AutoRefresh } from "./auto-refresh";
 import { CoinSheet } from "./coin-sheet";
 import { FollowButton } from "./follow-button";
 import { GiftBar } from "./gift-bar";
@@ -97,6 +98,8 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
 
   return (
     <main className={`stage watch${ended ? " over no-bar" : viewer === "host" ? " no-bar" : ""}`}>
+      {/* รายการในแถบข้างและไลฟ์ที่แนะนำมีเฉพาะบนคอม */}
+      {desktop && <AutoRefresh seconds={30} />}
       <video ref={video} autoPlay playsInline onPlaying={() => setPlaying(true)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
       {ended ? (
         <div className="center">
@@ -122,7 +125,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
           <RoomFeed
             roomId={id}
             canChat={viewer !== "guest"}
-            quickChat={desktop}
+            panel={desktop}
             above={silent && playing && <button className="primary unmute" onClick={unmute}>แตะเพื่อเปิดเสียง</button>}
             beside={viewer !== "host" && <button className="round gift-button" onClick={() => setSheet({ kind: "gift" })} aria-label="เลือกของขวัญ"><Icon name="gift" /></button>}
           />

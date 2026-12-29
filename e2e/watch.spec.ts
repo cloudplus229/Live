@@ -24,6 +24,9 @@ test("ดูไลฟ์บนคอม: วิดีโอกลาง แช�
   expect(log.x).toBeGreaterThan(video.x + video.width);
   expect(form.y).toBeGreaterThanOrEqual(log.y + log.height);
   expect(form.y + form.height).toBeLessThanOrEqual(900);
+  // เอฟเฟกต์ของขวัญต้องไม่ล้นไปทับแชต
+  const fx = await box(".fx");
+  expect(fx.x + fx.width).toBeLessThanOrEqual(video.x + video.width + 1);
   expect(await fan.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(1440);
 
   await fan.getByLabel("ข้อความแชต").fill("สวัสดี");
@@ -49,7 +52,7 @@ test("ดูไลฟ์บนคอม: วิดีโอกลาง แช�
 
   // ย้ายห้องโดยไม่โหลดหน้าใหม่ ต้องได้วิดีโอและแชตของห้องใหม่
   await fan.setViewportSize({ width: 1440, height: 900 });
-  await fan.getByLabel("ไลฟ์ที่แนะนำ").getByRole("link", { name: otherTitle }).click();
+  await fan.getByLabel("ไลฟ์ที่แนะนำ").getByRole("link", { name: otherTitle }).click({ timeout: 40_000 });
   await expect(fan.locator("video")).toHaveAttribute("aria-label", "ไลฟ์ของ ใบเตย");
   await expect(fan.getByRole("log", { name: "แชต" }).locator("p")).toHaveCount(0);
   await expectMoving(fan);

@@ -20,7 +20,7 @@ export function Audience({ room }: { room: Room }) {
   }, [room.id, room.diamonds]);
 
   return (
-    <section className="audience" aria-label="ผู้ชมและผู้สนับสนุน">
+    <section className="audience light" aria-label="ผู้ชมและผู้สนับสนุน">
       <h2>ผู้ชม <span className="muted">· <span aria-label="จำนวนผู้ชมตอนนี้">{number(room.viewers)}</span></span></h2>
       {supporters.length === 0 ? (
         <p className="small muted">ยังไม่มีคนส่งของขวัญในไลฟ์นี้</p>

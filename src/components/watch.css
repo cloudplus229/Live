@@ -9,7 +9,7 @@
 
   /* ซ้ายคือวิดีโอกับแถบของขวัญ ขวาคือผู้ชมกับแชต ใช้ video ตัวเดียวกับโทรศัพท์ ย่อขยายหน้าต่างแล้วภาพไม่หลุด */
   .watch {
-    --bar: 112px;
+    --bar: 120px;
     --side: 300px;
     display: grid;
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) var(--side);
@@ -22,17 +22,18 @@
   }
   .watch.no-bar { --bar: 0px; }
   .watch.over { --side: 0px; column-gap: 0; }
-  .watch::before, .watch:not(.over)::after { content: ""; grid-row: 1 / -1; border-radius: 12px; background: var(--panel); }
-  .watch::before { grid-column: 1; }
-  .watch::after { grid-column: 2; }
+  .watch::before, .watch:not(.over)::after { content: ""; grid-row: 1 / -1; border-radius: 12px; }
+  .watch::before { grid-column: 1; margin-bottom: var(--bar); background: #0f0826; }
+  .watch::after { grid-column: 2; background: var(--panel); }
+  .watch .light { color: var(--text); }
   .watch > video { position: static; grid-column: 1; grid-row: 1 / -1; min-height: 0; height: calc(100% - var(--bar)); border-radius: 12px; object-fit: contain; }
-  .watch > .center { grid-column: 1; grid-row: 1 / -1; bottom: var(--bar); border-radius: 12px; }
-  .watch > .fx { grid-column: 1; grid-row: 1 / -1; bottom: var(--bar); }
-  .watch > .top { grid-column: 1; grid-row: 1 / -1; bottom: auto; padding: 12px 12px 0; }
+  .watch > .center { grid-column: 1 / 2; grid-row: 1 / -1; bottom: var(--bar); border-radius: 12px; }
+  .watch > .fx { grid-column: 1 / 2; grid-row: 1 / -1; bottom: var(--bar); }
+  .watch > .top { grid-column: 1 / 2; grid-row: 1 / -1; bottom: auto; padding: 12px 12px 0; }
   .watch > .top .viewers { display: none; }
-  .watch > .under-top { grid-column: 1; grid-row: 1 / -1; top: 64px; }
+  .watch > .under-top { grid-column: 1 / 2; grid-row: 1 / -1; top: 64px; }
 
-  .watch > .sheet { z-index: 2; grid-column: 1; grid-row: 1 / -1; left: auto; right: 12px; bottom: calc(var(--bar) + 8px); width: min(420px, calc(100% - 24px)); max-height: calc(100% - var(--bar) - 20px); padding: 18px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
+  .watch > .sheet { z-index: 2; grid-column: 1 / 2; grid-row: 1 / -1; left: auto; right: 12px; bottom: calc(var(--bar) + 8px); width: min(420px, calc(100% - 24px)); max-height: calc(100% - var(--bar) - 20px); padding: 18px; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45); }
 
   .watch > .caption { display: contents; }
   .watch .caption > .unmute { z-index: 1; grid-column: 1; grid-row: 1 / -1; place-self: end center; margin-bottom: calc(var(--bar) + 24px); }
@@ -44,33 +45,35 @@
   .audience li { display: flex; align-items: center; gap: 10px; padding: 5px 0; }
   .audience li .grow { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .audience .avatar { width: 28px; height: 28px; font-size: 13px; }
-  .rank { width: 12px; color: var(--coral); font-weight: 700; }
+  .rank { width: 12px; color: var(--coral-text); font-weight: 700; }
 
   .watch .chat-log { z-index: 1; grid-column: 2; grid-row: 2; width: 100%; max-height: none; gap: 12px; padding: 14px; mask: none; scrollbar-width: thin; }
   .watch .chat-log:empty { display: block; color: var(--muted); font-size: 14px; }
   .watch .chat-log:empty::before { content: "ยังไม่มีข้อความ"; }
   .watch .chat-log > p { position: relative; width: 100%; min-height: 36px; padding: 0 0 0 38px; border-radius: 0; background: none; }
-  .watch .chat-log > p::before { content: attr(data-initial); position: absolute; left: 0; top: 4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: #ffd88a; color: var(--ink); font-size: 13px; font-weight: 700; }
+  .watch .chat-log > p::before { content: attr(data-initial); position: absolute; left: 0; top: 4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--mango); color: var(--ink); font-size: 13px; font-weight: 700; }
   .watch .chat-log strong { color: var(--muted); }
   .watch .chat-log strong::after { content: "\a"; white-space: pre; }
 
   .watch .chat-bar { z-index: 1; grid-column: 2; grid-row: 3; flex-direction: column; align-items: stretch; padding: 8px 12px 12px; }
   .watch .chat-bar .gift-button { display: none; }
   .watch .chat-form, .watch .chat-login { flex: none; }
-  .watch .chat-form input, .watch .chat-login { background: var(--ink); }
+  .watch .chat-form input, .watch .chat-login { background: var(--ground); }
+  .watch .chat-form button:disabled { color: var(--muted); }
+  .watch .chat-error { color: var(--danger); background: var(--ground); }
   .quick-chat { display: flex; gap: 6px; }
-  .quick-chat button { flex: 1; min-height: 36px; padding: 0; border-radius: 18px; background: var(--ink); font-size: 17px; }
-  .quick-chat button:hover { background: var(--line); }
+  .quick-chat button { flex: 1; min-height: 36px; padding: 0; border-radius: 18px; background: var(--ground); font-size: 17px; }
+  .quick-chat button:hover { background: var(--soft); }
 
-  .gift-bar { z-index: 1; grid-column: 1; grid-row: 1 / -1; align-self: end; display: flex; gap: 4px; height: var(--bar); padding: 6px 8px; }
+  .gift-bar { z-index: 1; grid-column: 1; grid-row: 1 / -1; align-self: end; display: flex; gap: 4px; height: calc(var(--bar) - 8px); padding: 6px 8px; border-radius: 12px; background: var(--panel); }
   .gift-bar button { display: flex; flex: none; flex-direction: column; align-items: center; justify-content: center; width: 88px; padding: 0 2px; border-radius: 10px; font-size: 14px; line-height: 1.45; }
-  .gift-bar button:hover { background: var(--line); }
+  .gift-bar button:hover { background: var(--soft); }
   .gift-bar-list { display: flex; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: thin; }
   .gift-bar-list > button { flex: 1 0 88px; }
   .gift-bar-list button > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gift-bar .price { display: inline-flex; align-items: center; gap: 4px; color: var(--mango); font-weight: 600; }
+  .gift-bar .price { display: inline-flex; align-items: center; gap: 4px; color: var(--gem); font-weight: 600; }
   .gift-bar .gift-bar-end { gap: 6px; font-weight: 600; }
-  .gift-bar .coins > svg { color: var(--mango); }
+  .gift-bar .coins > svg { color: var(--coral-text); }
 
   .recommended { display: block; padding: 20px 4px 0; }
   .recommended h2 { margin-bottom: 12px; }

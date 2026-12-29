@@ -22,7 +22,8 @@ function merge(old: ChatMessage[], added: ChatMessage[]): ChatMessage[] {
 type Props = {
   roomId: string;
   canChat: boolean;
-  quickChat?: boolean;
+  /** แชตอยู่ในแผงข้างวิดีโอแบบบนคอม ไม่ได้ทับวิดีโอ */
+  panel?: boolean;
   onGift?: (gift: GiftEvent) => void;
   above?: ReactNode;
   /** ปุ่มข้างช่องพิมพ์ */
@@ -31,7 +32,7 @@ type Props = {
 };
 
 /** ทุกอย่างที่เกิดสดในห้อง คือแชต ป้ายของขวัญ และเอฟเฟกต์ ใช้สายเชื่อมต่อเดียวกัน */
-export function RoomFeed({ roomId, canChat, quickChat, onGift, above, beside, children }: Props) {
+export function RoomFeed({ roomId, canChat, panel, onGift, above, beside, children }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [banners, addBanner] = useQueue<GiftEvent>(3, 3500, 200);
   // เอฟเฟกต์เป็นของประกอบ คิวจึงสั้น ไม่ให้เล่นค้างนานหลังคนส่งรัว ๆ
@@ -59,9 +60,9 @@ export function RoomFeed({ roomId, canChat, quickChat, onGift, above, beside, ch
       <div className="caption">
         {above}
         <GiftFeed gifts={banners} />
-        <ChatLog messages={messages} />
-        <div className="row chat-bar">
-          {canChat ? <ChatForm roomId={roomId} quick={quickChat} onSent={(m) => add([m])} /> : <ChatLogin roomId={roomId} />}
+        <ChatLog messages={messages} light={panel} />
+        <div className={panel ? "row chat-bar light" : "row chat-bar"}>
+          {canChat ? <ChatForm roomId={roomId} quick={panel} onSent={(m) => add([m])} /> : <ChatLogin roomId={roomId} />}
           {beside}
         </div>
         {children}

@@ -42,11 +42,13 @@ export async function Shell({ user, current, children }: { user: User | null; cu
         </section>
       </aside>
       <Content className="content">{children}</Content>
-      {!room && <nav className="tabbar" aria-label="เมนูหลัก">
-        <Link href="/" aria-current={at("home")}><Icon name="home" />หน้าแรก</Link>
-        <Link className="tabbar-live" href={goLive} aria-label="เริ่มไลฟ์"><Icon name="camera" size={28} /></Link>
-        <Link href={me} aria-current={at("me")}><Icon name="user" />{user ? "โปรไฟล์" : "เข้าสู่ระบบ"}</Link>
-      </nav>}
+      {!room && (
+        <nav className="tabbar" aria-label="เมนูหลัก">
+          <Link href="/" aria-current={at("home")}><Icon name="home" />หน้าแรก</Link>
+          <Link className="tabbar-live" href={goLive} aria-label="เริ่มไลฟ์"><Icon name="camera" size={28} /></Link>
+          <Link href={me} aria-current={at("me")}><Icon name="user" />{user ? "โปรไฟล์" : "เข้าสู่ระบบ"}</Link>
+        </nav>
+      )}
     </div>
   );
 }

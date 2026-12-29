@@ -13,7 +13,7 @@ export function GiftBar({ onGift, onCoins }: { onGift: (id?: string) => void; on
   }, []);
 
   return (
-    <section className="gift-bar" aria-label="แถบของขวัญ">
+    <section className="gift-bar light" aria-label="แถบของขวัญ">
       <div className="gift-bar-list">
         {gifts.map((g) => (
           <button key={g.id} onClick={() => onGift(g.id)}>

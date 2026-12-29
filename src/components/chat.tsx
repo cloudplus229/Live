@@ -10,7 +10,7 @@ import { initial } from "./room-card";
 const NEAR_END_PX = 40;
 const QUICK = ["😍", "👏", "😂", "🎉", "❤️"];
 
-export function ChatLog({ messages }: { messages: ChatMessage[] }) {
+export function ChatLog({ messages, light }: { messages: ChatMessage[]; light?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   // เลื่อนตามข้อความใหม่ ยกเว้นตอนที่ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่าอยู่
   const following = useRef(true);
@@ -21,7 +21,7 @@ export function ChatLog({ messages }: { messages: ChatMessage[] }) {
   return (
     <div
       ref={box}
-      className="chat-log"
+      className={light ? "chat-log light" : "chat-log"}
       role="log"
       aria-label="แชต"
       tabIndex={0}
