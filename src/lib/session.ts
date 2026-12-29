@@ -6,7 +6,7 @@ const COOKIE = "live_session";
 const DAYS = 30;
 const hash = (token: string) => createHash("sha256").update(token).digest("hex");
 
-export type User = { id: string; username: string; displayName: string; birthDate: string };
+export type User = { id: string; username: string; displayName: string; birthDate: string; isAdmin: boolean; canHost: boolean };
 
 export async function createSession(userId: string): Promise<void> {
   const token = randomBytes(32).toString("base64url");
@@ -25,9 +25,9 @@ export async function currentUser(): Promise<User | null> {
   const token = (await cookies()).get(COOKIE)?.value;
   if (!token) return null;
   const [user] = await query<User>(
-    `SELECT u.id, u.username, u.display_name AS "displayName", to_char(u.birth_date, 'YYYY-MM-DD') AS "birthDate"
+    `SELECT u.id, u.username, u.display_name AS "displayName", to_char(u.birth_date, 'YYYY-MM-DD') AS "birthDate", u.is_admin AS "isAdmin", u.can_host AS "canHost"
      FROM sessions s JOIN users u ON u.id = s.user_id
-     WHERE s.token_hash = $1 AND s.expires_at > now()`,
+     WHERE s.token_hash = $1 AND s.expires_at > now() AND u.banned_at IS NULL`,
     [hash(token)],
   );
   return user ?? null;

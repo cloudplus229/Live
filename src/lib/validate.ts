@@ -32,12 +32,14 @@ export function parseRoom(input: Record<string, unknown>) {
 export const MAX_GIFT_QUANTITY = 99;
 
 export function parseGift(input: Record<string, unknown>) {
-  const { quantity } = input;
+  const { quantity, price } = input;
   const giftId = text(input.giftId);
   const key = text(input.key);
   if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity < 1 || quantity > MAX_GIFT_QUANTITY) throw new InputError("จำนวนของขวัญไม่ถูกต้อง");
   if (!giftId || !isUuid(key)) throw new InputError("ข้อมูลไม่ถูกต้อง");
-  return { giftId, quantity, key };
+  // หน้าเว็บรุ่นก่อนไม่ได้ส่งราคามา
+  if (price !== undefined && typeof price !== "number") throw new InputError("ข้อมูลไม่ถูกต้อง");
+  return { giftId, quantity, price, key };
 }
 
 export const MAX_CHAT_LENGTH = 200;
@@ -57,3 +59,35 @@ export function ageOn(birthDate: string, today = new Date()): number {
 }
 
 export const isUuid = (id: string) => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(id);
+
+export const EFFECTS = { float: "ลอยขึ้น", spotlight: "เด้งกลางจอ", drive: "วิ่งผ่านจอ", launch: "พุ่งขึ้นฟ้า" };
+export type GiftInput = { name: string; price: number; active: boolean; effect: keyof typeof EFFECTS; image: string; animation: string | null };
+
+export const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+/** คูณ MAX_GIFT_QUANTITY แล้วต้องไม่เกินช่อง integer ใน gift_sends.coins */
+export const MAX_GIFT_PRICE = 1_000_000;
+
+export function parseGiftInput(input: Record<string, unknown>): GiftInput {
+  const name = text(input.name);
+  const { price, active } = input;
+  const effect = text(input.effect) as GiftInput["effect"];
+  const image = text(input.image);
+  if (name.length < 1 || name.length > 20) throw new InputError("ชื่อของขวัญต้องยาว 1 ถึง 20 ตัวอักษร");
+  if (typeof price !== "number" || !Number.isInteger(price) || price < 1 || price > MAX_GIFT_PRICE) throw new InputError("ราคาต้องเป็นจำนวนเต็ม 1 ถึง 1,000,000 เหรียญ");
+  if (!Object.hasOwn(EFFECTS, effect) || typeof active !== "boolean") throw new InputError("ข้อมูลไม่ถูกต้อง");
+  if (!image) throw new InputError("เลือกภาพของขวัญก่อน");
+  return { name, price, active, effect, image, animation: text(input.animation) || null };
+}
+
+export const MAX_COIN_CHANGE = 10_000_000;
+
+/** amount ติดลบคือหักเหรียญ */
+export function parseCoins(input: Record<string, unknown>) {
+  const { amount } = input;
+  const note = text(input.note);
+  const key = text(input.key);
+  if (typeof amount !== "number" || !Number.isInteger(amount) || amount === 0 || Math.abs(amount) > MAX_COIN_CHANGE) throw new InputError("จำนวนเหรียญต้องเป็นจำนวนเต็ม 1 ถึง 10,000,000");
+  if (note.length < 1 || note.length > 200) throw new InputError("ใส่เหตุผลหรือเลขอ้างอิง ไม่เกิน 200 ตัวอักษร");
+  if (!isUuid(key)) throw new InputError("ข้อมูลไม่ถูกต้อง");
+  return { amount, note, key };
+}
