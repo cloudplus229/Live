@@ -1,6 +1,6 @@
 /* หน้าเข้าสู่ระบบและสมัครสมาชิก โทรศัพท์เป็นค่าเริ่มต้น */
 .login { position: relative; display: flex; flex-direction: column; min-height: 100dvh; background: var(--coral); }
-.login-close { position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top)); right: 14px; background: var(--ink); }
+.login-close { position: absolute; z-index: 2; top: calc(14px + env(safe-area-inset-top)); right: 14px; background: var(--ground); }
 
 .login-scene { position: relative; flex: none; height: calc(250px + env(safe-area-inset-top)); overflow: hidden; color: var(--ink); }
 .creating .login-scene { height: calc(136px + env(safe-area-inset-top)); }
@@ -14,25 +14,25 @@
 .login-art > span > * { display: block; width: 100%; height: auto; }
 @keyframes login-burst { from { transform: translate(var(--from-x), var(--from-y)) scale(0.2); opacity: 0; } }
 
-.login-panel { position: relative; flex: 1; display: flex; justify-content: center; padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--ink); }
+.login-panel { position: relative; flex: 1; display: flex; justify-content: center; padding: 28px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 28px 28px 0 0; background: var(--ground); }
 .login-body { display: flex; flex-direction: column; gap: 22px; width: 100%; max-width: 400px; }
 .login-body .form { gap: 16px; }
 .login .field { gap: 6px; }
 .login .field label { font-size: 15px; font-weight: 600; }
 .login .field input { min-width: 0; height: 54px; padding: 0 16px; border: 0; border-radius: 14px; background: var(--panel); box-shadow: inset 0 0 0 1px var(--edge); appearance: none; }
-.login .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--mango); }
-.login .field input:-webkit-autofill { -webkit-text-fill-color: #fff; caret-color: #fff; box-shadow: inset 0 0 0 1px var(--edge), inset 0 0 0 60px var(--panel); }
-.login .field input:-webkit-autofill:focus { box-shadow: inset 0 0 0 2px var(--mango), inset 0 0 0 60px var(--panel); }
+.login .field input:focus { outline: none; box-shadow: inset 0 0 0 2px var(--focus); }
+.login .field input:-webkit-autofill { -webkit-text-fill-color: var(--text); caret-color: var(--text); box-shadow: inset 0 0 0 1px var(--edge), inset 0 0 0 60px var(--panel); }
+.login .field input:-webkit-autofill:focus { box-shadow: inset 0 0 0 2px var(--focus), inset 0 0 0 60px var(--panel); }
 .login .hint { color: var(--muted); font-size: 14px; }
 .password { position: relative; }
 .login .password input { padding-right: 76px; }
 .password button { position: absolute; top: 5px; right: 5px; min-width: 60px; height: 44px; padding: 0 10px; border-radius: 10px; color: var(--muted); font-size: 15px; font-weight: 600; }
-.password button:hover { color: #fff; }
-.login-error { padding: 10px 14px; border-radius: 12px; background: #4a2230; color: #ffd0c9; }
+.password button:hover { color: var(--text); }
+.login-error { padding: 10px 14px; border-radius: 12px; background: #ffe3e8; color: var(--danger); }
 .login .primary { min-height: 54px; margin-top: 4px; border-radius: 27px; font-size: 17px; }
-.login .primary:not(:disabled):hover { background: #ffc552; }
+.login .primary:not(:disabled):hover { background: #ffdd55; }
 .login-switch { align-self: center; min-height: 44px; padding: 0 12px; color: var(--muted); }
-.login-switch b { margin-left: 4px; color: var(--mango); font-weight: 700; }
+.login-switch b { margin-left: 4px; color: var(--coral-text); font-weight: 700; }
 .login-switch:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
 /* จอเตี้ย ย่อภาพให้เห็นปุ่มเข้าสู่ระบบโดยไม่ต้องเลื่อน */

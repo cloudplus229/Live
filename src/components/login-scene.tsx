@@ -23,7 +23,7 @@ export function LoginScene() {
         <svg className="login-camera" viewBox="0 0 24 14">
           <rect x="0" y="1" width="15" height="12" rx="3" />
           <path d="M16 6l7-4v10l-7-4z" />
-          <circle cx="4" cy="4.600" r="1" fill="#ff6b5a" />
+          <circle cx="4" cy="4.600" r="1" fill="var(--coral)" />
         </svg>
         {GIFTS.map(({ id, x, y, size, turn }, i) => (
           <span key={id} style={{ left: `${x}%`, top: `${y}%`, width: `${size}%`, "--turn": `${turn}deg`, "--from-x": `${((50 - x) / size) * 100}%`, "--from-y": `${((52 - y) / size) * 70}%`, "--wait": `${0.15 + i * 0.07}s` } as CSSProperties}>
