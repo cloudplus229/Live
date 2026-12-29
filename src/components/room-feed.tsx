@@ -22,6 +22,7 @@ function merge(old: ChatMessage[], added: ChatMessage[]): ChatMessage[] {
 type Props = {
   roomId: string;
   canChat: boolean;
+  quickChat?: boolean;
   onGift?: (gift: GiftEvent) => void;
   above?: ReactNode;
   /** ปุ่มข้างช่องพิมพ์ */
@@ -30,7 +31,7 @@ type Props = {
 };
 
 /** ทุกอย่างที่เกิดสดในห้อง คือแชต ป้ายของขวัญ และเอฟเฟกต์ ใช้สายเชื่อมต่อเดียวกัน */
-export function RoomFeed({ roomId, canChat, onGift, above, beside, children }: Props) {
+export function RoomFeed({ roomId, canChat, quickChat, onGift, above, beside, children }: Props) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [banners, addBanner] = useQueue<GiftEvent>(3, 3500, 200);
   // เอฟเฟกต์เป็นของประกอบ คิวจึงสั้น ไม่ให้เล่นค้างนานหลังคนส่งรัว ๆ
@@ -60,7 +61,7 @@ export function RoomFeed({ roomId, canChat, onGift, above, beside, children }: P
         <GiftFeed gifts={banners} />
         <ChatLog messages={messages} />
         <div className="row chat-bar">
-          {canChat ? <ChatForm roomId={roomId} onSent={(m) => add([m])} /> : <ChatLogin roomId={roomId} />}
+          {canChat ? <ChatForm roomId={roomId} quick={quickChat} onSent={(m) => add([m])} /> : <ChatLogin roomId={roomId} />}
           {beside}
         </div>
         {children}
