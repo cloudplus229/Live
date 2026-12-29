@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ageOn, parseChat, parseGift, parseRegistration, parseRoom } from "./validate";
+import { ageOn, InputError, parseChat, parseCoins, parseGift, parseGiftInput, parseRegistration, parseRoom } from "./validate";
 
 const today = new Date("2026-12-28T00:00:00Z");
 const valid = { username: "mali_01", displayName: " มะลิ ", password: "password1", birthDate: "2000-02-29" };
@@ -39,3 +39,15 @@ test("แชตตัดช่องว่าง อักขระควบค�
 });
 
 test.each([{ text: "" }, { text: " \n " }, { text: "\u200b\u200d" }, { text: "ก".repeat(201) }, { text: 5 }, {}])("ไม่รับแชต %o", (input) => expect(() => parseChat(input)).toThrow());
+
+test("ราคาและข้อมูลของขวัญจากหลังบ้าน", () => {
+  const gift = { name: " ดาว ", price: 5, active: true, effect: "float", image: "/a.png", animation: "" };
+  expect(parseGiftInput(gift)).toEqual({ ...gift, name: "ดาว", animation: null });
+  for (const bad of [{ price: 0 }, { price: 1.5 }, { price: "5" }, { price: 1_000_001 }, { name: "" }, { effect: "toString" }, { image: "" }]) expect(() => parseGiftInput({ ...gift, ...bad })).toThrow(InputError);
+});
+
+test("จำนวนเหรียญที่แอดมินเติมหรือหัก", () => {
+  const order = { amount: -5, note: "คืน", key: "00000000-0000-4000-8000-000000000000" };
+  expect(parseCoins(order)).toEqual(order);
+  for (const bad of [{ amount: 0 }, { amount: 0.5 }, { amount: 10_000_001 }, { amount: NaN }, { note: " " }, { key: "x" }]) expect(() => parseCoins({ ...order, ...bad })).toThrow(InputError);
+});

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type pg from "pg";
+import { logAction } from "./admin";
 import { HttpError } from "./api";
 import { query, transaction } from "./db";
 
@@ -16,7 +17,7 @@ export type GiftEvent = GiftLook & { id: string; sender: string; giftId: string;
 type Entry = { userId: string | null; currency: "coin" | "diamond"; amount: number };
 
 /** เขียนบัญชีและปรับยอดคงเหลือไปพร้อมกัน ผู้เรียกต้องล็อกกระเป๋าไว้ก่อน */
-async function post(client: pg.PoolClient, id: string, kind: "trial" | "gift", entries: Entry[]): Promise<void> {
+async function post(client: pg.PoolClient, id: string, kind: "trial" | "gift" | "topup" | "deduct", entries: Entry[]): Promise<void> {
   for (const currency of ["coin", "diamond"]) {
     if (entries.filter((e) => e.currency === currency).reduce((sum, e) => sum + e.amount, 0) !== 0) throw new Error("บัญชีไม่สมดุล");
   }
@@ -61,7 +62,26 @@ export async function claimTrial(userId: string): Promise<void> {
   });
 }
 
-type SendInput = { roomId: string; senderId: string; senderName: string; giftId: string; quantity: number; key: string };
+/** แอดมินเติมหรือหักเหรียญ ส่งซ้ำด้วย key เดิมไม่มีผลเพิ่ม */
+export async function adjustCoins(input: { adminId: string; userId: string; amount: number; note: string; key: string }): Promise<void> {
+  const { adminId, userId, amount, note, key } = input;
+  await transaction(async (client) => {
+    const wallet = (await lockWallets(client, [userId])).get(userId)!;
+    const before = (await client.query<{ user_id: string | null; amount: number }>("SELECT user_id, (detail->>'amount')::float8 AS amount FROM admin_actions WHERE id = $1", [key])).rows[0];
+    if (before) {
+      if (before.user_id !== userId || before.amount !== amount) throw new HttpError(409, "คำสั่งนี้ถูกใช้ไปแล้ว");
+      return;
+    }
+    if (wallet.coins + amount < 0) throw new HttpError(409, "สมาชิกมีเหรียญไม่พอให้หัก");
+    await post(client, key, amount > 0 ? "topup" : "deduct", [
+      { userId, currency: "coin", amount },
+      { userId: null, currency: "coin", amount: -amount },
+    ]);
+    await logAction(client, { id: key, adminId, userId, action: "coins", detail: { amount, note, balance: wallet.coins + amount } });
+  });
+}
+
+type SendInput = { roomId: string; senderId: string; senderName: string; giftId: string; quantity: number; price?: number; key: string };
 
 /** คืน event เฉพาะครั้งแรก การส่งซ้ำด้วย key เดิมไม่หักเหรียญและไม่ประกาศซ้ำ */
 export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | null }> {
@@ -83,6 +103,7 @@ export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | n
 
     const gift = (await client.query<Gift>("SELECT id, name, price, image, animation, effect FROM gifts WHERE id = $1 AND active", [input.giftId])).rows[0];
     if (!gift) throw new HttpError(404, "ไม่มีของขวัญนี้แล้ว");
+    if (input.price !== undefined && input.price !== gift.price) throw new HttpError(409, "ราคาของขวัญเปลี่ยนแล้ว ตรวจราคาใหม่ก่อนส่ง");
     const coins = gift.price * input.quantity;
     if (wallets.get(input.senderId)!.coins < coins) throw new HttpError(402, "เหรียญไม่พอ");
 

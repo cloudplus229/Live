@@ -13,8 +13,9 @@ export const POST = (request: Request) =>
     const name = username.trim().toLowerCase();
     await limit(`login-ip:${clientIp(request)}`, 50, 15 * 60_000);
     await limit(`login:${clientIp(request)}:${name}`, 10, 15 * 60_000);
-    const [user] = await query<{ id: string; password_hash: string }>("SELECT id, password_hash FROM users WHERE lower(username) = $1", [name]);
+    const [user] = await query<{ id: string; password_hash: string; banned: boolean }>("SELECT id, password_hash, banned_at IS NOT NULL AS banned FROM users WHERE lower(username) = $1", [name]);
     const ok = await checkPassword(password, user?.password_hash ?? NO_USER);
     if (!user || !ok) throw new HttpError(401, "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง");
+    if (user.banned) throw new HttpError(403, "บัญชีนี้ถูกระงับ ติดต่อผู้ดูแลระบบ");
     await createSession(user.id);
   });

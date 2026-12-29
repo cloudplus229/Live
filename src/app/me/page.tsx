@@ -1,13 +1,13 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LogoutButton } from "@/components/logout-button";
 import { Avatar } from "@/components/room-card";
 import { Shell } from "@/components/shell";
 import { TrialButton } from "@/components/trial-button";
 import { followCounts } from "@/lib/follows";
+import { number } from "@/lib/format";
 import { currentUser } from "@/lib/session";
 import { getWallet } from "@/lib/wallet";
-
-const number = (n: number) => n.toLocaleString("th-TH");
 
 export default async function Me() {
   const user = await currentUser();
@@ -20,10 +20,11 @@ export default async function Me() {
         <dl className="stats">
           <div><dt>ผู้ติดตาม</dt><dd>{number(counts.followers)}</dd></div>
           <div><dt>กำลังติดตาม</dt><dd>{number(counts.following)}</dd></div>
-          <div><dt>เหรียญทดลอง</dt><dd>{number(wallet.coins)}</dd></div>
+          <div><dt>เหรียญ</dt><dd>{number(wallet.coins)}</dd></div>
           <div><dt>เพชรที่ได้รับ</dt><dd>{number(wallet.diamonds)}</dd></div>
         </dl>
         {wallet.trialReady ? <TrialButton /> : <p className="small muted">รับเหรียญทดลองได้วันละครั้ง กลับมารับใหม่พรุ่งนี้</p>}
+        {user.isAdmin && <Link className="secondary" href="/admin">เข้าหลังบ้าน</Link>}
         <LogoutButton />
       </div>
     </Shell>

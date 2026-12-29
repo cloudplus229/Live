@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { ActionList, beforeFrom } from "@/components/admin/action-list";
+import { coinTotals, listActions } from "@/lib/admin";
+import { number } from "@/lib/format";
+
+export default async function Coins({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
+  const [totals, actions] = await Promise.all([coinTotals(), listActions({ before: beforeFrom((await searchParams).before), coinsOnly: true })]);
+  return (
+    <>
+      <h1>เหรียญ</h1>
+      <dl className="totals">
+        <div><dt>เหรียญที่สมาชิกถืออยู่</dt><dd>{number(totals.held)}</dd></div>
+        <div><dt>แอดมินเติมไปแล้ว</dt><dd>{number(totals.added)}</dd></div>
+        <div><dt>แอดมินหักไปแล้ว</dt><dd>{number(totals.deducted)}</dd></div>
+      </dl>
+      <section>
+        <h2>เติมหรือหักเหรียญ</h2>
+        <p className="muted">ค้นหาสมาชิกก่อน แล้วเติมในหน้าของคนนั้น</p>
+        <form className="row search" action="/admin" role="search">
+          <input className="grow" name="q" required placeholder="ชื่อผู้ใช้หรือชื่อที่แสดง" aria-label="ค้นหาสมาชิก" />
+          <button className="primary">ค้นหา</button>
+        </form>
+      </section>
+      <section>
+        <h2>ประวัติการเติมและหัก</h2>
+        <ActionList actions={actions} path="/admin/coins" />
+      </section>
+      <p className="small muted">เหรียญทดลองและการส่งของขวัญของแต่ละคนอยู่ใน<Link className="link" href="/admin">หน้าสมาชิก</Link></p>
+    </>
+  );
+}

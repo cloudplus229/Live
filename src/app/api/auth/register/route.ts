@@ -12,7 +12,7 @@ export const POST = (request: Request) =>
     const input = parseRegistration(await readJson(request));
     try {
       const [user] = await query<{ id: string }>(
-        "INSERT INTO users (username, display_name, password_hash, birth_date) VALUES ($1, $2, $3, $4) RETURNING id",
+        "INSERT INTO users (username, display_name, password_hash, birth_date, can_host) SELECT $1, $2, $3, $4, new_users_can_host FROM app_settings RETURNING id",
         [input.username, input.displayName, await hashPassword(input.password), input.birthDate],
       );
       await claimTrial(user.id);
