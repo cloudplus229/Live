@@ -1,49 +1,88 @@
 import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
-import { Icon } from "@/components/icons";
-import { LogoutButton } from "@/components/logout-button";
-import { liveRooms } from "@/lib/rooms";
+import { Featured } from "@/components/featured";
+import { RoomCard } from "@/components/room-card";
+import { Shell } from "@/components/shell";
+import { liveRooms, type Room } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
 import { CATEGORIES } from "@/lib/validate";
 
-export default async function Home({ searchParams }: { searchParams: Promise<{ category?: string }> }) {
-  const { category } = await searchParams;
-  const chosen = category && CATEGORIES.includes(category) ? category : undefined;
-  const [user, rooms] = await Promise.all([currentUser(), liveRooms(chosen)]);
+const TABS = { following: "กำลังติดตาม", all: "ทั้งหมด", pk: "PK" };
+type Tab = keyof typeof TABS;
+const FEATURED = 10;
+const PER_ROW = 4;
+const categoryUrl = (category: string) => `/?category=${encodeURIComponent(category)}`;
+
+function Empty({ title, text, link }: { title: string; text: string; link?: { href: string; label: string } }) {
   return (
-    <main className="page">
+    <div className="empty">
+      <h2>{title}</h2>
+      <p className="muted">{text}</p>
+      {link && <Link className="primary" href={link.href}>{link.label}</Link>}
+    </div>
+  );
+}
+
+const Grid = ({ rooms }: { rooms: Room[] }) => <div className="cards">{rooms.map((room) => <RoomCard key={room.id} room={room} />)}</div>;
+
+export default async function Home({ searchParams }: { searchParams: Promise<{ category?: string; tab?: string }> }) {
+  const params = await searchParams;
+  const tab: Tab = params.tab === "following" || params.tab === "pk" ? params.tab : "all";
+  const category = tab === "all" && CATEGORIES.includes(params.category ?? "") ? params.category : undefined;
+  const user = await currentUser();
+  const guest = tab === "following" && !user;
+  const rooms = tab === "pk" || guest ? [] : await liveRooms({ category, followerId: tab === "following" ? user?.id : undefined });
+  const overview = tab === "all" && !category;
+
+  return (
+    <Shell user={user} current="home">
       <AutoRefresh seconds={5} />
-      <header className="row between">
-        <h1>กำลังไลฟ์</h1>
-        {user ? <LogoutButton name={user.displayName} /> : <Link className="chip" href="/login">เข้าสู่ระบบ</Link>}
-      </header>
-      <nav className="chips" aria-label="หมวด">
-        <Link className="chip" href="/" aria-current={chosen ? undefined : "page"}>ทั้งหมด</Link>
-        {CATEGORIES.map((c) => (
-          <Link key={c} className="chip" href={`/?category=${encodeURIComponent(c)}`} aria-current={c === chosen ? "page" : undefined}>{c}</Link>
-        ))}
-      </nav>
-      {rooms.length > 0 ? (
-        <div className="rooms">
-          {rooms.map((room) => (
-            <Link key={room.id} className="room" href={`/room/${room.id}`}>
-              <span className="avatar" aria-hidden="true">{[...room.hostName][0]}</span>
-              <span className="grow">
-                <strong>{room.title}</strong>
-                <span className="small muted">{room.hostName} · {room.category}</span>
-              </span>
-              <span className="count"><Icon name="eye" size={17} />{room.viewers.toLocaleString("th-TH")}</span>
-            </Link>
+      <h1 className="hidden">ไลฟ์ตอนนี้</h1>
+      <div className="filters">
+        <nav className="tabs" aria-label="รายการไลฟ์">
+          {(Object.keys(TABS) as Tab[]).map((t) => (
+            <Link key={t} href={t === "all" ? "/" : `/?tab=${t}`} aria-current={t !== tab ? undefined : category ? "true" : "page"}>{TABS[t]}</Link>
           ))}
-        </div>
+        </nav>
+        <nav className={tab === "all" ? "categories" : "categories desktop"} aria-label="หมวด">
+          <Link className="phone" href="/" aria-current={overview ? "page" : undefined}>ทุกหมวด</Link>
+          {CATEGORIES.map((c) => <Link key={c} href={categoryUrl(c)} aria-current={c === category ? "page" : undefined}>{c}</Link>)}
+        </nav>
+      </div>
+      {tab === "pk" ? (
+        <Empty title="PK กำลังจะมา" text="เร็ว ๆ นี้จะได้ดูผู้ไลฟ์จับคู่แข่งกันที่นี่" />
+      ) : guest ? (
+        <Empty title="ดูไลฟ์ของคนที่ติดตาม" text="เข้าสู่ระบบแล้วกดติดตามผู้ไลฟ์ที่ชอบ" link={{ href: "/login?next=/", label: "เข้าสู่ระบบ" }} />
+      ) : rooms.length === 0 ? (
+        tab === "following" ? (
+          <Empty title="ยังไม่มีคนที่ติดตามกำลังไลฟ์" text="กดติดตามในห้องไลฟ์ แล้วจะเห็นที่นี่เมื่อเขาไลฟ์" />
+        ) : (
+          <Empty title="ยังไม่มีใครไลฟ์" text="เริ่มไลฟ์เป็นคนแรกได้เลย" link={{ href: user ? "/go-live" : "/login?next=/go-live", label: "เริ่มไลฟ์ของฉัน" }} />
+        )
       ) : (
-        <div className="empty">
-          <h2>ยังไม่มีใครไลฟ์</h2>
-          <p className="muted">เริ่มไลฟ์เป็นคนแรกได้เลย</p>
-        </div>
+        <>
+          <p className="online phone">ออนไลน์ {rooms.length.toLocaleString("th-TH")} ห้อง</p>
+          {overview ? (
+            <>
+              {/* โทรศัพท์เรียงตามผู้ชม คอมมีไลฟ์เด่นและแยกแถวตามหมวด */}
+              <div className="phone"><Grid rooms={rooms} /></div>
+              <div className="desktop">
+                <Featured rooms={rooms.slice(0, FEATURED)} />
+                {CATEGORIES.map((c) => [c, rooms.filter((r) => r.category === c)] as const)
+                  .filter(([, list]) => list.length > 0)
+                  .map(([c, list]) => (
+                    <section key={c} className="category">
+                      <div className="row between"><h2>{c}</h2><Link className="muted" href={categoryUrl(c)}>ดูทั้งหมด</Link></div>
+                      <Grid rooms={list.slice(0, PER_ROW)} />
+                    </section>
+                  ))}
+              </div>
+            </>
+          ) : (
+            <Grid rooms={rooms} />
+          )}
+        </>
       )}
-      <span className="grow" />
-      <Link className="primary" href={user ? "/go-live" : "/login?next=/go-live"}><Icon name="camera" />เริ่มไลฟ์ของฉัน</Link>
-    </main>
+    </Shell>
   );
 }

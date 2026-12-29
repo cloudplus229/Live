@@ -2,17 +2,18 @@
 import { useRouter } from "next/navigation";
 import { request } from "@/lib/client";
 
-export function LogoutButton({ name }: { name: string }) {
+export function LogoutButton() {
   const router = useRouter();
   return (
     <button
-      className="text-button small"
+      className="secondary"
       onClick={async () => {
         await request("/api/auth/logout", {}).catch(() => {});
+        router.replace("/");
         router.refresh();
       }}
     >
-      ออกจากระบบ ({name})
+      ออกจากระบบ
     </button>
   );
 }

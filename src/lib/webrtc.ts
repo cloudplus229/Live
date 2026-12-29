@@ -1,4 +1,5 @@
 /** ตัวเชื่อม WHIP (ส่ง) และ WHEP (ดู) ในเบราว์เซอร์ */
+import { request, wait } from "./client";
 
 export type Connection = { peer: RTCPeerConnection; close: () => void };
 export class ConnectError extends Error {}
@@ -67,6 +68,29 @@ export async function watch(url: string, token: string, signal: AbortSignal): Pr
   peer.addTransceiver("audio", { direction: "recvonly" });
   peer.addEventListener("track", (e) => stream.addTrack(e.track));
   return { ...(await negotiate(peer, url, token, signal)), stream };
+}
+
+/** ดูห้องและต่อใหม่ไปเรื่อย ๆ จนกว่า signal จะยกเลิก */
+export async function keepWatching(roomId: string, signal: AbortSignal, on: { stream: (stream: MediaStream) => void; lost?: () => void; retry?: () => void }): Promise<void> {
+  while (!signal.aborted) {
+    try {
+      const access = await request<{ url: string; token: string }>(`/api/rooms/${roomId}/join`, {});
+      const link = await watch(access.url, access.token, signal);
+      const lost = new Promise<void>((resolve) => {
+        onLost(link.peer, resolve);
+        signal.addEventListener("abort", () => resolve(), { once: true });
+      });
+      on.stream(link.stream);
+      await lost;
+      on.lost?.();
+      link.close();
+    } catch {
+      // ผู้ไลฟ์อาจยังไม่ส่งภาพ หรือเน็ตหลุด
+    }
+    if (signal.aborted) return;
+    on.retry?.();
+    await wait(1500);
+  }
 }
 
 /** เรียก callback ครั้งเดียวเมื่อการเชื่อมต่อใช้ไม่ได้แล้ว */

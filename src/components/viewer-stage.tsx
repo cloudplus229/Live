@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { request, wait } from "@/lib/client";
+import { request } from "@/lib/client";
 import type { Room } from "@/lib/rooms";
-import { onLost, watch } from "@/lib/webrtc";
+import { keepWatching } from "@/lib/webrtc";
+import { FollowButton } from "./follow-button";
 import { GiftFeed } from "./gift-feed";
 import { GiftSheet } from "./gift-sheet";
 import { Icon } from "./icons";
 
-export function ViewerStage({ initial, viewer }: { initial: Room; viewer: "guest" | "member" | "host" }) {
+export function ViewerStage({ initial, viewer, following }: { initial: Room; following: boolean; viewer: "guest" | "member" | "host" }) {
   const video = useRef<HTMLVideoElement>(null);
   const [room, setRoom] = useState(initial);
   const [playing, setPlaying] = useState(false);
@@ -46,29 +47,7 @@ export function ViewerStage({ initial, viewer }: { initial: Room; viewer: "guest
       }
     }
 
-    // ต่อใหม่ไปเรื่อย ๆ จนกว่าห้องจะจบหรือผู้ชมออก
-    async function run() {
-      while (!signal.aborted) {
-        try {
-          const access = await request<{ url: string; token: string }>(`/api/rooms/${id}/join`, {});
-          const link = await watch(access.url, access.token, signal);
-          const lost = new Promise<void>((resolve) => {
-            onLost(link.peer, resolve);
-            signal.addEventListener("abort", () => resolve(), { once: true });
-          });
-          void play(link.stream);
-          await lost;
-          setStalled(true);
-          link.close();
-        } catch {
-          // ผู้ไลฟ์อาจยังไม่ส่งภาพ หรือเน็ตหลุด
-        }
-        if (signal.aborted) return;
-        setPlaying(false);
-        await wait(1500);
-      }
-    }
-    void run();
+    void keepWatching(id, signal, { stream: (stream) => void play(stream), lost: () => setStalled(true), retry: () => setPlaying(false) });
     const leave = () => control.abort();
     // กลับมาด้วยปุ่มย้อนกลับ หน้าอาจถูกคืนจากแคชทั้งที่ปิดวิดีโอไปแล้ว
     const restore = (e: PageTransitionEvent) => e.persisted && window.location.reload();
@@ -123,6 +102,7 @@ export function ViewerStage({ initial, viewer }: { initial: Room; viewer: "guest
       )}
       <div className="top">
         <span className="pill"><span>{room.hostName}</span></span>
+        {viewer !== "host" && <FollowButton hostId={room.hostId} initial={following} loginNext={viewer === "guest" ? `/room/${id}` : undefined} />}
         <span className="grow" />
         {!ended && <span className="pill"><Icon name="eye" size={17} /><span aria-label="จำนวนผู้ชม">{room.viewers.toLocaleString("th-TH")}</span></span>}
         <Link className="round" href="/" aria-label="ออกจากห้อง"><Icon name="close" /></Link>
