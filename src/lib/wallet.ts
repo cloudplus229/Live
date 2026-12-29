@@ -8,7 +8,7 @@ export const TRIAL_COINS = 1000;
 const DIAMONDS_PER_COIN = 1;
 
 export type Gift = { id: string; name: string; price: number };
-export type Wallet = { coins: number; trialReady: boolean };
+export type Wallet = { coins: number; diamonds: number; trialReady: boolean };
 /** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ */
 export type GiftEvent = { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number };
 
@@ -41,10 +41,10 @@ export const listGifts = () => query<Gift>("SELECT id, name, price FROM gifts WH
 
 export async function getWallet(userId: string): Promise<Wallet> {
   const [wallet] = await query<Wallet>(
-    `SELECT coins::float8 AS coins, (last_trial_at IS NULL OR last_trial_at < now() - interval '1 day') AS "trialReady" FROM wallets WHERE user_id = $1`,
+    `SELECT coins::float8 AS coins, diamonds::float8 AS diamonds, (last_trial_at IS NULL OR last_trial_at < now() - interval '1 day') AS "trialReady" FROM wallets WHERE user_id = $1`,
     [userId],
   );
-  return wallet ?? { coins: 0, trialReady: true };
+  return wallet ?? { coins: 0, diamonds: 0, trialReady: true };
 }
 
 /** แจกเหรียญทดลอง วันละครั้ง */
