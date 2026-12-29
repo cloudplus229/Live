@@ -15,6 +15,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
   const [playing, setPlaying] = useState(false);
   const [stalled, setStalled] = useState(false);
   const [silent, setSilent] = useState(false);
+  const [wide, setWide] = useState(false);
   const [gifting, setGifting] = useState(false);
   const ended = room.status === "ended";
   const id = initial.id;
@@ -90,7 +91,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
 
   return (
     <main className="stage">
-      <video ref={video} autoPlay playsInline onPlaying={() => setPlaying(true)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
+      <video ref={video} className={wide ? "wide" : undefined} autoPlay playsInline onPlaying={() => setPlaying(true)} onResize={(e) => setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
       {ended ? (
         <div className="center">
           <h1>ไลฟ์นี้จบแล้ว</h1>
