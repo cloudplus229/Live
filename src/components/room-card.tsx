@@ -7,7 +7,7 @@ const number = (n: number) => n.toLocaleString("th-TH");
 export const coverUrl = (room: Room) => (room.coverAt ? `/api/rooms/${room.id}/cover?v=${room.coverAt}` : undefined);
 
 /** ตัวแรกของชื่อ ข้ามสระหน้าเพราะอ่านเดี่ยว ๆ ไม่ได้ เช่น ใบเตย ได้ บ */
-const initial = (name: string) => [...name.replace(/^[เแโใไ](?=.)/, "")][0];
+export const initial = (name: string) => [...name.replace(/^[เแโใไ](?=.)/, "")][0];
 
 export function Avatar({ name }: { name: string }) {
   return <span className="avatar" aria-hidden="true">{initial(name)}</span>;

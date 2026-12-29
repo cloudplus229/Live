@@ -81,7 +81,7 @@ async function updateRooms(resumed: boolean): Promise<boolean> {
      WHERE status = 'live' AND NOT online AND last_seen_at < now() - make_interval(secs => $1)`,
     [DROP_GRACE_SECONDS],
   );
-  await query("DELETE FROM room_covers c USING rooms r WHERE r.id = c.room_id AND r.status = 'ended'");
+  await query("DELETE FROM room_covers c USING rooms r WHERE r.id = c.room_id AND (r.status = 'ended' OR (r.status = 'preparing' AND c.updated_at < now() - interval '1 day'))");
   await query("DELETE FROM rate_limits WHERE reset_at < now()");
 
   if (publishing.length > 0) {

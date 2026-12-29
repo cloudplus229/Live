@@ -84,3 +84,33 @@ test("อายุไม่ถึง 18 เริ่มไลฟ์ไม่ไ�
   await page.getByRole("button", { name: "เริ่มไลฟ์" }).click();
   await expect(page.getByRole("main").getByRole("alert")).toHaveText("ผู้ไลฟ์ต้องอายุ 18 ปีขึ้นไป");
 });
+
+test("ผู้ชมได้ภาพ 720p ตั้งแต่เริ่ม และภาพแนวนอนไม่ถูกขยายจนแตกบนจอแนวตั้ง", async ({ page, browser }) => {
+  // จำนวนเฟรมที่ส่งในขนาดต่ำกว่า 720p ตั้งแต่เริ่มต่อสาย
+  await page.addInitScript(() => {
+    const Original = RTCPeerConnection;
+    const w = window as unknown as { heights: number[] };
+    w.heights = [];
+    window.RTCPeerConnection = class extends Original {
+      constructor(config?: RTCConfiguration) {
+        super(config);
+        setInterval(async () => {
+          for (const s of (await this.getStats()).values()) if (s.type === "outbound-rtp" && s.kind === "video" && s.framesEncoded) w.heights.push(s.frameHeight);
+        }, 200);
+      }
+    };
+  });
+  await register(page);
+  const title = `คมชัด ${unique()}`;
+  await goLive(page, title);
+  const viewer = await newPage(browser);
+  await viewer.goto("/");
+  await viewer.getByRole("link", { name: title }).click({ timeout: 15_000 });
+  await expectMoving(viewer);
+  const video = viewer.locator("video");
+  expect(await video.evaluate((v: HTMLVideoElement) => [v.videoWidth, v.videoHeight])).toEqual([1280, 720]);
+  await expect(video).toHaveCSS("object-fit", "contain");
+  const heights = await page.evaluate(() => (window as unknown as { heights: number[] }).heights);
+  expect(heights.length).toBeGreaterThan(5);
+  expect(Math.min(...heights)).toBe(720);
+});

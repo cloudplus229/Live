@@ -4,10 +4,17 @@ import { useEffect, useRef, useState } from "react";
 import { request } from "@/lib/client";
 import type { Room } from "@/lib/rooms";
 import { keepWatching } from "@/lib/webrtc";
+import { Audience } from "./audience";
+import { AutoRefresh } from "./auto-refresh";
+import { CoinSheet } from "./coin-sheet";
 import { FollowButton } from "./follow-button";
+import { GiftBar } from "./gift-bar";
 import { GiftSheet } from "./gift-sheet";
 import { Icon } from "./icons";
 import { RoomFeed } from "./room-feed";
+import { ShareButton } from "./share-button";
+import { useDesktop } from "./use-desktop";
+import "./watch.css";
 
 export function ViewerStage({ initial, viewer, following }: { initial: Room; following: boolean; viewer: "guest" | "member" | "host" }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -15,7 +22,9 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
   const [playing, setPlaying] = useState(false);
   const [stalled, setStalled] = useState(false);
   const [silent, setSilent] = useState(false);
-  const [gifting, setGifting] = useState(false);
+  const [wide, setWide] = useState(false);
+  const [sheet, setSheet] = useState<{ kind: "gift"; gift?: string } | { kind: "coins" } | null>(null);
+  const desktop = useDesktop();
   const ended = room.status === "ended";
   const id = initial.id;
 
@@ -89,8 +98,10 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
   }
 
   return (
-    <main className="stage">
-      <video ref={video} autoPlay playsInline onPlaying={() => setPlaying(true)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
+    <main className={`stage watch${ended ? " over no-bar" : viewer === "host" ? " no-bar" : ""}`}>
+      {/* รายการในแถบข้างและไลฟ์ที่แนะนำมีเฉพาะบนคอม */}
+      {desktop && <AutoRefresh seconds={30} />}
+      <video ref={video} className={wide ? "wide" : undefined} autoPlay playsInline onPlaying={() => setPlaying(true)} onResize={(e) => setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
       {ended ? (
         <div className="center">
           <h1>ไลฟ์นี้จบแล้ว</h1>
@@ -103,22 +114,27 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
       <div className="top">
         <span className="pill"><span>{room.hostName}</span></span>
         {viewer !== "host" && <FollowButton hostId={room.hostId} initial={following} loginNext={viewer === "guest" ? `/room/${id}` : undefined} />}
+        {desktop && <ShareButton />}
         <span className="grow" />
-        {!ended && <span className="pill"><Icon name="eye" size={17} /><span aria-label="จำนวนผู้ชม">{room.viewers.toLocaleString("th-TH")}</span></span>}
-        <Link className="round" href="/" aria-label="ออกจากห้อง"><Icon name="close" /></Link>
+        {!ended && <span className="pill viewers"><Icon name="eye" size={17} /><span aria-label="จำนวนผู้ชม">{room.viewers.toLocaleString("th-TH")}</span></span>}
+        <Link className="round leave" href="/" aria-label="ออกจากห้อง"><Icon name="close" /></Link>
       </div>
       {!ended && (
         <>
           <p className="pill under-top"><span>{room.title}</span></p>
+          {desktop && <Audience room={room} />}
           <RoomFeed
             roomId={id}
             canChat={viewer !== "guest"}
-            above={silent && playing && <button className="primary" onClick={unmute}>แตะเพื่อเปิดเสียง</button>}
-            beside={viewer !== "host" && <button className="round gift-button" onClick={() => setGifting(true)} aria-label="เลือกของขวัญ"><Icon name="gift" /></button>}
+            panel={desktop}
+            above={silent && playing && <button className="primary unmute" onClick={unmute}>แตะเพื่อเปิดเสียง</button>}
+            beside={viewer !== "host" && <button className="round gift-button" onClick={() => setSheet({ kind: "gift" })} aria-label="เลือกของขวัญ"><Icon name="gift" /></button>}
           />
+          {desktop && viewer !== "host" && <GiftBar onGift={(gift) => setSheet({ kind: "gift", gift })} onCoins={() => setSheet({ kind: "coins" })} />}
+          {sheet?.kind === "gift" && <GiftSheet key={sheet.gift} roomId={id} gift={sheet.gift} onClose={() => setSheet(null)} />}
+          {sheet?.kind === "coins" && <CoinSheet roomId={id} onClose={() => setSheet(null)} />}
         </>
       )}
-      {!ended && gifting && <GiftSheet roomId={id} onClose={() => setGifting(false)} />}
     </main>
   );
 }
