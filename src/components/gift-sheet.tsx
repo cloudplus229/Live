@@ -9,7 +9,7 @@ import { Icon } from "./icons";
 const QUANTITIES = [1, 5, 10, 99];
 const number = (n: number) => n.toLocaleString("th-TH");
 
-export function GiftSheet({ roomId, onClose }: { roomId: string; onClose: () => void }) {
+export function GiftSheet({ roomId, gift: preselected, onClose }: { roomId: string; /** ชิ้นที่เลือกไว้ก่อนเปิด */ gift?: string; onClose: () => void }) {
   const [gifts, setGifts] = useState<Gift[] | null>(null);
   const [wallet, setWallet] = useState<Wallet | null>(null);
   const [chosen, setChosen] = useState("");
@@ -24,7 +24,7 @@ export function GiftSheet({ roomId, onClose }: { roomId: string; onClose: () => 
       (data) => {
         setGifts(data.gifts);
         setWallet(data.wallet);
-        setChosen(data.gifts[0]?.id ?? "");
+        setChosen(preselected ?? data.gifts[0]?.id ?? "");
       },
       (e) => setError(message(e)),
     );

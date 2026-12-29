@@ -4,7 +4,8 @@
  * --mango และ --coral เป็นสีพื้นของปุ่มและป้าย ตัวหนังสือบนสองสีนี้ใช้ --ink เสมอ
  * --coral-text และ --gem เป็นสีตัวหนังสือที่อ่านออกบนพื้น
  */
-:root, .sheet {
+/* .light และแผงขวาของ watch.css อยู่ข้างวิดีโอ ไม่ได้อยู่บนวิดีโอ */
+:root, .sheet, .light, .watch::after {
   --ground: #ffffff;
   --panel: #e8f4ff;
   --soft: #cde7ff;

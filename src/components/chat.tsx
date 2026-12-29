@@ -5,10 +5,12 @@ import type { ChatMessage } from "@/lib/chat";
 import { message as errorText, request } from "@/lib/client";
 import { MAX_CHAT_LENGTH } from "@/lib/validate";
 import { Icon } from "./icons";
+import { initial } from "./room-card";
 
 const NEAR_END_PX = 40;
+const QUICK = ["😍", "👏", "😂", "🎉", "❤️"];
 
-export function ChatLog({ messages }: { messages: ChatMessage[] }) {
+export function ChatLog({ messages, light }: { messages: ChatMessage[]; light?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   // เลื่อนตามข้อความใหม่ ยกเว้นตอนที่ผู้ใช้เลื่อนขึ้นไปอ่านข้อความเก่าอยู่
   const following = useRef(true);
@@ -19,14 +21,14 @@ export function ChatLog({ messages }: { messages: ChatMessage[] }) {
   return (
     <div
       ref={box}
-      className="chat-log"
+      className={light ? "chat-log light" : "chat-log"}
       role="log"
       aria-label="แชต"
       tabIndex={0}
       onScroll={({ currentTarget: el }) => (following.current = el.scrollHeight - el.scrollTop - el.clientHeight < NEAR_END_PX)}
     >
       {messages.map((m) => (
-        <p key={m.id}>
+        <p key={m.id} data-initial={initial(m.name)}>
           {m.host && <span className="host-tag">ผู้ไลฟ์</span>}
           <strong>{m.name}</strong> {m.text}
         </p>
@@ -35,13 +37,12 @@ export function ChatLog({ messages }: { messages: ChatMessage[] }) {
   );
 }
 
-export function ChatForm({ roomId, onSent }: { roomId: string; onSent: (message: ChatMessage) => void }) {
+export function ChatForm({ roomId, quick, onSent }: { roomId: string; /** แสดงปุ่มส่งอีโมจิทันที */ quick?: boolean; onSent: (message: ChatMessage) => void }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function send() {
-    const sending = text;
+  async function send(sending = text) {
     if (busy || !sending.trim()) return;
     setBusy(true);
     setError("");
@@ -57,11 +58,18 @@ export function ChatForm({ roomId, onSent }: { roomId: string; onSent: (message:
   }
 
   return (
-    <form className="chat-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
-      {error && <p className="chat-error" role="alert">{error}</p>}
-      <input aria-label="ข้อความแชต" placeholder="พิมพ์ข้อความ" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_CHAT_LENGTH} autoComplete="off" enterKeyHint="send" />
-      <button aria-label="ส่งข้อความ" disabled={busy || !text.trim()}><Icon name="send" /></button>
-    </form>
+    <>
+      {quick && (
+        <div className="quick-chat" role="group" aria-label="ส่งอีโมจิ">
+          {QUICK.map((emoji) => <button key={emoji} type="button" disabled={busy} onClick={() => void send(emoji)}>{emoji}</button>)}
+        </div>
+      )}
+      <form className="chat-form" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        {error && <p className="chat-error" role="alert">{error}</p>}
+        <input aria-label="ข้อความแชต" placeholder="พิมพ์ข้อความ" value={text} onChange={(e) => setText(e.target.value)} maxLength={MAX_CHAT_LENGTH} autoComplete="off" enterKeyHint="send" />
+        <button aria-label="ส่งข้อความ" disabled={busy || !text.trim()}><Icon name="send" /></button>
+      </form>
+    </>
   );
 }
 
