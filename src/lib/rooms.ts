@@ -17,12 +17,14 @@ export type Room = {
   origin: string | null;
   /** เวลาของภาพปกล่าสุด เป็นมิลลิวินาที */
   coverAt: number | null;
+  /** ผู้ไลฟ์เลือกรูปเอง ไม่ใช่ภาพจากกล้อง */
+  coverCustom: boolean;
 };
 
 const SELECT = `SELECT r.id, r.title, r.category, r.status, r.online, r.viewers, r.peak_viewers AS "peakViewers",
   r.diamonds::float8 AS diamonds,
   r.host_id AS "hostId", u.display_name AS "hostName", r.started_at AS "startedAt", r.ended_at AS "endedAt", r.origin,
-  floor(extract(epoch FROM c.updated_at) * 1000)::float8 AS "coverAt"
+  floor(extract(epoch FROM c.updated_at) * 1000)::float8 AS "coverAt", coalesce(c.custom, false) AS "coverCustom"
   FROM rooms r JOIN users u ON u.id = r.host_id LEFT JOIN room_covers c ON c.room_id = r.id`;
 
 export async function getRoom(id: string): Promise<Room | null> {
