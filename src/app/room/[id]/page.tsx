@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ViewerStage } from "@/components/viewer-stage";
+import { isFollowing } from "@/lib/follows";
 import { getRoom } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
 import { isUuid } from "@/lib/validate";
@@ -22,5 +23,5 @@ export default async function RoomPage(props: Props) {
   const room = await load(props);
   if (!room) notFound();
   const user = await currentUser();
-  return <ViewerStage initial={room} viewer={!user ? "guest" : user.id === room.hostId ? "host" : "member"} />;
+  return <ViewerStage initial={room} following={user ? await isFollowing(user.id, room.hostId) : false} viewer={!user ? "guest" : user.id === room.hostId ? "host" : "member"} />;
 }

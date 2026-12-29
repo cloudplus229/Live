@@ -22,6 +22,21 @@ function cameraError(e: unknown): string {
 
 const videoFor = (facing: Facing): MediaTrackConstraints => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
 
+const COVER_EVERY_MS = 20_000;
+const COVER_SIZE = 640;
+
+async function sendCover(roomId: string, video: HTMLVideoElement): Promise<void> {
+  const { videoWidth: width, videoHeight: height } = video;
+  if (!width || !height) return;
+  const scale = Math.min(1, COVER_SIZE / Math.max(width, height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(width * scale);
+  canvas.height = Math.round(height * scale);
+  canvas.getContext("2d")!.drawImage(video, 0, 0, canvas.width, canvas.height);
+  const image = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.7));
+  if (image) await fetch(`/api/rooms/${roomId}/cover`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image });
+}
+
 export function HostStage({ resume }: { resume: Resume }) {
   const video = useRef<HTMLVideoElement>(null);
   const media = useRef<MediaStream | null>(null);
@@ -106,6 +121,18 @@ export function HostStage({ resume }: { resume: Resume }) {
       void lock?.release().catch(() => {});
     };
   }, [phase, roomId]);
+
+  // ส่งภาพปกให้หน้ารวมเป็นระยะ หยุดเมื่อปิดกล้องเพราะภาพจะเป็นสีดำ
+  useEffect(() => {
+    if (phase !== "live" || !roomId || !camera) return;
+    const send = () => video.current && void sendCover(roomId, video.current).catch(() => {});
+    const first = setTimeout(send, 1000);
+    const timer = setInterval(send, COVER_EVERY_MS);
+    return () => {
+      clearTimeout(first);
+      clearInterval(timer);
+    };
+  }, [phase, roomId, camera]);
 
   useEffect(() => {
     if (phase !== "ended" || !roomId) return;

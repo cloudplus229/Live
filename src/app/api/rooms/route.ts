@@ -5,7 +5,7 @@ import { currentUser } from "@/lib/session";
 import { ageOn, MIN_HOST_AGE, parseRoom } from "@/lib/validate";
 
 export const GET = (request: Request) =>
-  respond(async () => ({ rooms: await liveRooms(new URL(request.url).searchParams.get("category") ?? undefined) }));
+  respond(async () => ({ rooms: await liveRooms({ category: new URL(request.url).searchParams.get("category") ?? undefined }) }));
 
 export const POST = (request: Request) =>
   respond(async () => {
