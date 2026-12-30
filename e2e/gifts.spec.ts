@@ -29,7 +29,13 @@ test("ส่งของขวัญแล้วทุกจอเห็นพ�
     await expect(banner).toContainText("ต้นข้าว", { timeout: 3_000 });
     await expect(banner).toContainText("ส่งมะม่วง");
     await expect(banner).toContainText("×5");
+    // แชตบอกด้วยว่าใครส่งอะไร และยังอยู่หลังป้ายหายไป
+    const line = screen.getByRole("log", { name: "แชต" }).locator("p");
+    await expect(line).toHaveText(["ต้นข้าว ส่งมะม่วง ×5"]);
+    await expect(line.locator("img")).toBeVisible();
   }
+  await guest.reload();
+  await expect(guest.getByRole("log", { name: "แชต" }).locator("p")).toHaveText(["ต้นข้าว ส่งมะม่วง ×5"]);
   await expect(fan.getByLabel("เหรียญคงเหลือ")).toHaveText("900");
   await expect(page.getByLabel("เพชรที่ได้รับ")).toHaveText("100 เพชร");
   await fan.getByRole("button", { name: /จรวด/ }).click();

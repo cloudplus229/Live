@@ -11,8 +11,8 @@ const DIAMONDS_PER_COIN = 1;
 export type GiftLook = { image: string; animation: string | null; effect: "float" | "spotlight" | "drive" | "launch" };
 export type Gift = GiftLook & { id: string; name: string; price: number };
 export type Wallet = { coins: number; diamonds: number; trialReady: boolean };
-/** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ */
-export type GiftEvent = GiftLook & { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number };
+/** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ chatId คือข้อความในแชตที่บอกว่าส่งของขวัญ */
+export type GiftEvent = GiftLook & { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number; chatId: number };
 
 type Entry = { userId: string | null; currency: "coin" | "diamond"; amount: number };
 
@@ -120,8 +120,16 @@ export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | n
       { userId: null, currency: "diamond", amount: -diamonds },
     ]);
     const [total] = (await client.query<{ diamonds: number }>("UPDATE rooms SET diamonds = diamonds + $2 WHERE id = $1 RETURNING diamonds::float8 AS diamonds", [input.roomId, diamonds])).rows;
+    const [chat] = (
+      await client.query<{ id: number }>("INSERT INTO chat_messages (room_id, user_id, body, gift_send_id) VALUES ($1, $2, $3, $4) RETURNING id::float8 AS id", [
+        input.roomId,
+        input.senderId,
+        `ส่ง${gift.name} ×${input.quantity}`,
+        id,
+      ])
+    ).rows;
     const { image, animation, effect } = gift;
-    return { event: { id, sender: input.senderName, giftId: gift.id, name: gift.name, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds } };
+    return { event: { id, sender: input.senderName, giftId: gift.id, name: gift.name, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds, chatId: chat.id } };
   });
 }
 
