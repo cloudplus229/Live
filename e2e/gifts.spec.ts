@@ -100,3 +100,43 @@ test("กดซ้ำไม่หักซ้ำ ส่งพร้อมกั�
   expect((await send("rose")).status()).toBe(409);
   expect(await coins()).toBe(400);
 });
+
+test("ของขวัญมีราคา 1 ถึง 6,999 เลือกชิ้นแพงสุดได้ทั้งบนคอมและโทรศัพท์ และได้เอฟเฟกต์ใหญ่กว่าชิ้นอื่น", async ({ page, browser }) => {
+  const title = `ชิ้นใหญ่ ${unique()}`;
+  await register(page);
+  await goLive(page, title);
+  const fan = await newPage(browser);
+  await register(fan, { name: "ต้นข้าว" });
+  await fan.request.post("/api/wallet/trial");
+  await fund(fan, 7000);
+  await fan.goto("/");
+  const room = (await fan.getByRole("link", { name: title }).getAttribute("href", { timeout: 15_000 }))!;
+  await fan.setViewportSize({ width: 1280, height: 720 });
+  await fan.goto(room);
+
+  const { gifts } = await (await fan.request.get("/api/gifts")).json();
+  const builtIn = gifts.filter((g: { image: string }) => g.image.startsWith("/gifts/"));
+  expect(builtIn.length).toBeGreaterThanOrEqual(30);
+  expect(builtIn[0].price).toBe(1);
+  expect(builtIn.at(-1)).toMatchObject({ id: "universe", price: 6999 });
+  for (const g of builtIn) for (const file of [g.image, g.animation]) expect((await fan.request.get(file)).status(), file).toBe(200);
+
+  const bar = fan.getByRole("region", { name: "แถบของขวัญ" });
+  await bar.getByRole("button", { name: "จักรวาล" }).click();
+  const sheet = fan.getByLabel("ส่งของขวัญ", { exact: true });
+  await expect(sheet.getByRole("button", { name: "จักรวาล" })).toBeInViewport({ ratio: 0.9 });
+  await expect(sheet.getByRole("button", { name: "จักรวาล" })).toHaveAttribute("aria-pressed", "true");
+  await expect(sheet.getByRole("button", { name: "ส่ง 6,999 เหรียญ" })).toBeInViewport({ ratio: 1 });
+
+  // บนโทรศัพท์เลื่อนเฉพาะรายการ ปุ่มส่งต้องไม่ตกจอ
+  await fan.setViewportSize({ width: 375, height: 667 });
+  await expect(sheet.getByRole("button", { name: "ส่ง 6,999 เหรียญ" })).toBeInViewport({ ratio: 1 });
+  await sheet.getByRole("button", { name: "ส่ง 6,999 เหรียญ" }).click();
+  for (const screen of [page, fan]) {
+    await expect(screen.locator('[data-gift="universe"].legend .fx-burst')).toHaveCount(10, { timeout: 6000 });
+  }
+  await expect(page.getByLabel("เพชรที่ได้รับ")).toHaveText("6,999 เพชร");
+  await page.waitForTimeout(5500);
+  await expect(page.locator('[data-gift="universe"]')).toHaveCount(1);
+  await expect(page.locator(".fx-layer")).toHaveCount(0, { timeout: 6000 });
+});

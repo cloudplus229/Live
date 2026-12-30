@@ -37,8 +37,8 @@ export async function expectMoving(page: Page) {
 // ต้องมี DATABASE_URL เพราะสิทธิ์แอดมินให้ได้จากเซิร์ฟเวอร์เท่านั้น
 export const databaseUrl = process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live";
 
-/** เติมให้คนที่เข้าสู่ระบบอยู่มีเหรียญครบ 1,000 เพราะเหรียญทดลองไม่พอส่งของขวัญชิ้นใหญ่ */
-export async function fund(page: Page): Promise<void> {
+/** เติมให้คนที่เข้าสู่ระบบอยู่มีเหรียญครบตามจำนวน เพราะเหรียญทดลองไม่พอส่งของขวัญชิ้นใหญ่ */
+export async function fund(page: Page, coins = 1000): Promise<void> {
   const token = (await page.context().cookies()).find((c) => c.name === "live_session")!.value;
   const client = new pg.Client({ connectionString: databaseUrl });
   await client.connect();
@@ -46,9 +46,9 @@ export async function fund(page: Page): Promise<void> {
     await client.query(
       `WITH old AS (SELECT w.user_id, w.coins FROM wallets w JOIN sessions s USING (user_id) WHERE s.token_hash = $1),
          entries AS (INSERT INTO ledger_entries (transaction_id, kind, user_id, currency, amount)
-           SELECT $2::uuid, 'topup', v.id, 'coin', v.sign * (1000 - coins) FROM old, LATERAL (VALUES (user_id, 1), (NULL, -1)) AS v(id, sign))
-       UPDATE wallets w SET coins = 1000 FROM old WHERE w.user_id = old.user_id`,
-      [createHash("sha256").update(token).digest("hex"), randomUUID()],
+           SELECT $2::uuid, 'topup', v.id, 'coin', v.sign * ($3::int - coins) FROM old, LATERAL (VALUES (user_id, 1), (NULL, -1)) AS v(id, sign))
+       UPDATE wallets w SET coins = $3::int FROM old WHERE w.user_id = old.user_id`,
+      [createHash("sha256").update(token).digest("hex"), randomUUID(), coins],
     );
   } finally {
     await client.end();

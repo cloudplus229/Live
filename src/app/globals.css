@@ -108,6 +108,8 @@ button:disabled { opacity: 0.55; cursor: default; }
 .gift-banner .times { color: var(--mango); font-size: 24px; }
 .gift-sheet { gap: 12px; }
 .gifts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* เลื่อนเฉพาะรายการ ปุ่มส่งจึงเห็นอยู่เสมอ */
+.gift-sheet .gifts { max-height: min(42dvh, 350px); overflow-y: auto; overscroll-behavior: contain; }
 .gifts > button { display: flex; flex-direction: column; align-items: center; padding: 10px 2px 8px; border-radius: 14px; font-size: 14px; line-height: 1.45; }
 .gifts > button[aria-pressed="true"] { background: var(--panel); box-shadow: inset 0 0 0 2px var(--coral); }
 .gifts .small { font-size: 13px; }
