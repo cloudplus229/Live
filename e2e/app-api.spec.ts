@@ -20,4 +20,8 @@ test("API ที่แอปมือถือใช้: โปรไฟล์ �
   await viewer.request.post(follow, { data: { following: true } });
   expect(await (await viewer.request.get(follow)).json()).toEqual({ following: true });
   await expect.poll(followed, { timeout: 15_000 }).toEqual([hostMe.liveRoom.id]);
+
+  const { avatar } = await (await host.request.post("/api/me/avatar", { headers: { "Content-Type": "image/jpeg" }, data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) })).json();
+  expect(avatar).toMatch(/^\/api\/avatars\//);
+  expect((await (await host.request.get("/api/me")).json()).me.avatar).toBe(avatar);
 });

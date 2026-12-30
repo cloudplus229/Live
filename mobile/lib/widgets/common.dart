@@ -5,29 +5,39 @@ import '../state.dart';
 import '../theme.dart';
 
 class Avatar extends StatelessWidget {
-  const Avatar(this.name, {super.key, this.size = 52, this.ring = false});
+  const Avatar(this.name, {super.key, this.image, this.size = 52, this.ring = false});
   final String name;
+
+  /// ที่อยู่รูปโปรไฟล์ ถ้าไม่มีหรือโหลดไม่ได้แสดงตัวแรกของชื่อ
+  final String? image;
   final double size;
   final bool ring;
 
   @override
-  Widget build(BuildContext context) => ExcludeSemantics(
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: C.mango,
-        shape: BoxShape.circle,
-        border: ring ? Border.all(color: C.coral, width: 2) : null,
-      ),
+  Widget build(BuildContext context) {
+    final letter = Center(
       child: Text(
         initial(name),
         textScaler: TextScaler.noScaling,
         style: TextStyle(fontSize: size * 0.42, height: 1.2, fontWeight: FontWeight.w700, color: C.ink),
       ),
-    ),
-  );
+    );
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        clipBehavior: Clip.antiAlias,
+        decoration: const BoxDecoration(color: C.mango, shape: BoxShape.circle),
+        foregroundDecoration: ring
+            ? BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: C.coral, width: 2),
+              )
+            : null,
+        child: image == null ? letter : ServerImage(image!, size: size, fit: BoxFit.cover, fallback: letter),
+      ),
+    );
+  }
 }
 
 /// ภาพจากเซิร์ฟเวอร์ ระหว่างโหลดหรือโหลดไม่ได้แสดง [fallback]
@@ -211,8 +221,9 @@ class Empty extends StatelessWidget {
 
 /// แถวตัวเลขในหน้าสรุปและหน้าเหรียญ
 class StatRow extends StatelessWidget {
-  const StatRow(this.label, this.value, {super.key});
+  const StatRow(this.label, this.value, {super.key, this.leading});
   final String label, value;
+  final Widget? leading;
 
   @override
   Widget build(BuildContext context) => MergeSemantics(
@@ -222,7 +233,9 @@ class StatRow extends StatelessWidget {
         border: Border(top: BorderSide(color: C.line)),
       ),
       child: Row(
+        spacing: 12,
         children: [
+          ?leading,
           Expanded(child: Text(label)),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w600)),
         ],

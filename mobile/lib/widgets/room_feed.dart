@@ -258,6 +258,14 @@ class _Log extends StatelessWidget {
     child: Text.rich(
       TextSpan(
         children: [
+          if (m.avatar case final avatar?)
+            WidgetSpan(
+              alignment: PlaceholderAlignment.middle,
+              child: Padding(
+                padding: const EdgeInsets.only(right: 6),
+                child: Avatar(m.name, image: avatar, size: 24),
+              ),
+            ),
           if (m.host)
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,

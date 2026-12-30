@@ -287,7 +287,7 @@ class RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final noCover = ColoredBox(
+    final letter = ColoredBox(
       color: C.sky,
       child: Center(
         child: Text(
@@ -296,6 +296,7 @@ class RoomCard extends StatelessWidget {
         ),
       ),
     );
+    final noCover = room.hostAvatar == null ? letter : ServerImage(room.hostAvatar!, fit: BoxFit.cover, fallback: letter);
     return Material(
       color: C.panel,
       borderRadius: BorderRadius.circular(8),
@@ -330,7 +331,7 @@ class RoomCard extends StatelessWidget {
                           Row(
                             spacing: 6,
                             children: [
-                              Avatar(room.hostName, size: 28, ring: true),
+                              Avatar(room.hostName, image: room.hostAvatar, size: 28, ring: true),
                               Expanded(child: Text(room.hostName, maxLines: 1, overflow: TextOverflow.ellipsis)),
                               const Icon(Icons.visibility_outlined, size: 15, color: Colors.white),
                               Text(number(room.viewers), semanticsLabel: 'ผู้ชม ${number(room.viewers)} คน'),
