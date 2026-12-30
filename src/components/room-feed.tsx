@@ -56,7 +56,7 @@ export function RoomFeed({ roomId, canChat, panel, onGift, above, beside, childr
         onGift?.(event.gift);
         addBanner(event.gift);
         const { gift } = event;
-        add([{ id: gift.chatId, name: gift.sender, text: "", host: false, gift }]);
+        add([{ id: gift.chatId, name: gift.sender, avatar: gift.avatar, text: "", host: false, gift }]);
         void loaded(gift.animation ?? gift.image).then(() => (isBig(gift) ? addBig : addSmall)(gift));
       }
     },

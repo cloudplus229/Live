@@ -29,6 +29,18 @@ export async function readJson(request: Request): Promise<Record<string, unknown
   return body as Record<string, unknown>;
 }
 
+/** ต้องไม่น้อยกว่า MAX_COVER_BYTES ใน src/lib/cover.ts ซึ่งย่อรูปก่อนส่ง */
+const MAX_JPEG_BYTES = 200_000;
+
+export async function readJpeg(request: Request): Promise<Buffer> {
+  // ต้องรู้ขนาดก่อนอ่าน จะได้ไม่รับไฟล์ใหญ่เข้าหน่วยความจำ
+  const size = Number(request.headers.get("content-length"));
+  if (!(size > 0 && size <= MAX_JPEG_BYTES)) throw new HttpError(413, "รูปใหญ่เกินไป");
+  const image = Buffer.from(await request.arrayBuffer());
+  if (image.length > MAX_JPEG_BYTES || image.subarray(0, 3).toString("hex") !== "ffd8ff") throw new InputError("รูปต้องเป็น JPEG");
+  return image;
+}
+
 /** จำกัดจำนวนครั้งต่อกุญแจ เก็บในฐานข้อมูลเพื่อให้เว็บทุกเครื่องนับรวมกัน */
 export async function limit(key: string, max: number, windowMs: number): Promise<void> {
   const [{ count }] = await query<{ count: number }>(

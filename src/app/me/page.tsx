@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { AvatarPicker } from "@/components/avatar-picker";
 import { Icon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
-import { Avatar } from "@/components/room-card";
 import { Shell } from "@/components/shell";
 import { TrialButton } from "@/components/trial-button";
 import { followCounts } from "@/lib/follows";
@@ -20,7 +20,7 @@ export default async function Me() {
   return (
     <Shell user={user} current="me">
       <div className="profile me">
-        <header className="row"><Avatar name={user.displayName} /><div><h1>{user.displayName}</h1><p className="phone">Level {number(level)}</p><p className="muted wide-only">@{user.username}</p></div></header>
+        <header className="row"><AvatarPicker name={user.displayName} avatar={user.avatar} /><div><h1>{user.displayName}</h1><p className="phone">Level {number(level)}</p><p className="muted wide-only">@{user.username}</p></div></header>
         <dl className="stats">
           <div><dt>ผู้ติดตาม</dt><dd>{number(counts.followers)}</dd></div>
           <div><dt>กำลังติดตาม</dt><dd>{number(counts.following)}</dd></div>
@@ -29,7 +29,7 @@ export default async function Me() {
         </dl>
         <div className="wide-only">{wallet.trialReady ? <TrialButton /> : <p className="small muted">รับเหรียญทดลองได้วันละครั้ง กลับมารับใหม่พรุ่งนี้</p>}</div>
         {user.isAdmin && <Link className="secondary wide-only" href="/admin">เข้าหลังบ้าน</Link>}
-        <Link className="phone settings-link" href="/me/settings">ตั้งค่า<Icon name="next" /></Link>
+        <Link className="settings-link" href="/me/settings">ตั้งค่า<Icon name="next" /></Link>
         <LogoutButton />
         <p className="phone version small muted">เวอร์ชัน {version}</p>
       </div>

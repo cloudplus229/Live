@@ -3,6 +3,8 @@
 .chat-log:empty { display: none; }
 /* ไม่มีกรอบ เงาตัวอักษรจึงต้องเข้มพอให้อ่านออกบนวิดีโอที่สว่าง */
 .chat-log > p { flex: none; max-width: 100%; padding: 0 4px; font-size: 15px; font-weight: 500; line-height: 1.45; overflow-wrap: anywhere; text-shadow: 0 0 2px #000, 0 1px 3px #000, 0 0 8px rgb(0 0 0 / 0.6); }
+/* รูปผู้พิมพ์มีที่ให้แสดงเฉพาะแผงแชตบนคอม ดู watch.css */
+.chat-log .avatar { display: none; }
 .chat-gift { position: relative; font-weight: 600; white-space: nowrap; }
 .chat-gift img { display: inline-block; margin: -4px 0; vertical-align: middle; }
 .chat-log strong { color: #ffd88a; font-weight: 600; }

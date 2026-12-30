@@ -11,6 +11,7 @@ const paths = {
   share: <path d="M13 5l7 6.500-7 6.500v-4c-5 0-8 1.500-10 4.500 .6-5.500 4-9 10-9.500z" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   next: <path d="M9 6l6 6-6 6" />,
+  edit: <path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z" />,
   up: <path d="M6 15l6-6 6 6" />,
   down: <path d="M6 9l6 6 6-6" />,
   flip: <path d="M4 9a8 8 0 0 1 14-3l2 2M20 4v4h-4M20 15a8 8 0 0 1-14 3l-2-2M4 20v-4h4" />,

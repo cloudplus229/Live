@@ -6,7 +6,7 @@ import { message as errorText, request } from "@/lib/client";
 import { MAX_CHAT_LENGTH } from "@/lib/validate";
 import { GiftArt } from "./gift-art";
 import { Icon } from "./icons";
-import { initial } from "./room-card";
+import { Avatar, initial } from "./room-card";
 
 const NEAR_END_PX = 40;
 const QUICK = ["😍", "👏", "😂", "🎉", "❤️"];
@@ -34,6 +34,7 @@ export function ChatLog({ messages, light }: { messages: ChatMessage[]; light?: 
     >
       {messages.map((m) => (
         <p key={m.id} data-initial={initial(m.name)}>
+          {m.avatar && <Avatar name={m.name} src={m.avatar} />}
           {m.host && <span className="host-tag">ผู้ไลฟ์</span>}
           <strong>{m.name}</strong> {m.gift ? <GiftLine gift={m.gift} /> : m.text}
         </p>

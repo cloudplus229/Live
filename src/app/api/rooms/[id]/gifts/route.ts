@@ -15,7 +15,7 @@ export const POST = (request: Request, context: RoomContext) =>
     if (ageOn(user.birthDate) < MIN_GIFT_AGE) throw new HttpError(403, `ผู้ส่งของขวัญต้องอายุ ${MIN_GIFT_AGE} ปีขึ้นไป`);
     await limit(`gift:${user.id}`, 120, 60_000);
     const room = await requireRoom(context);
-    const { event } = await sendGift({ roomId: room.id, senderId: user.id, senderName: user.displayName, ...parseGift(await readJson(request)) });
+    const { event } = await sendGift({ roomId: room.id, senderId: user.id, senderName: user.displayName, senderAvatar: user.avatar, ...parseGift(await readJson(request)) });
     if (event) await publishEvent(room.id, { type: "gift", gift: event });
     return { wallet: await getWallet(user.id) };
   });
