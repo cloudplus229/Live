@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { createMediaToken, verifyMediaToken } from "./token";
+import { createMediaToken, createStreamKey, streamKeyOwner, verifyMediaToken } from "./token";
 
 const secret = "s".repeat(32);
 const room = "0b9c1f0e-6f3e-4c8e-9a39-0f6f4a1c2d3e";
@@ -18,4 +18,13 @@ test("โทเคนที่ถูกแก้หรือผิดรูป�
   const [, signature] = createMediaToken(room, "read", secret, now).split(".");
   const forged = Buffer.from(JSON.stringify({ roomId: room, action: "publish", exp: 9e9 })).toString("base64url");
   for (const bad of [`${forged}.${signature}`, "", ".", "a.b", "a.b.c"]) expect(verifyMediaToken(bad, room, "publish", secret, now)).toBe(false);
+});
+
+test("สตรีมคีย์บอกเจ้าของได้ และเปลี่ยนเมื่อขอใหม่", () => {
+  const key = createStreamKey(room, 1, secret);
+  expect(streamKeyOwner(key)).toBe(room);
+  expect(createStreamKey(room, 1, secret)).toBe(key);
+  expect(createStreamKey(room, 2, secret)).not.toBe(key);
+  expect(createStreamKey(room, 1, "x".repeat(32))).not.toBe(key);
+  for (const bad of ["", "live_", `live_${room}_x`, key.slice(1)]) expect(streamKeyOwner(bad)).toBeNull();
 });

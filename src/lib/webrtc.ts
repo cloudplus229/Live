@@ -83,10 +83,10 @@ export async function watch(url: string, token: string, signal: AbortSignal): Pr
 }
 
 /** ดูห้องและต่อใหม่ไปเรื่อย ๆ จนกว่า signal จะยกเลิก */
-export async function keepWatching(roomId: string, signal: AbortSignal, on: { stream: (stream: MediaStream) => void; lost?: () => void; retry?: () => void }): Promise<void> {
+export async function keepWatching(roomId: string, signal: AbortSignal, on: { stream: (stream: MediaStream) => void; lost?: () => void; retry?: () => void }, preview = false): Promise<void> {
   while (!signal.aborted) {
     try {
-      const access = await request<{ url: string; token: string }>(`/api/rooms/${roomId}/join`, {});
+      const access = await request<{ url: string; token: string }>(`/api/rooms/${roomId}/join${preview ? "?preview=1" : ""}`, {});
       const link = await watch(access.url, access.token, signal);
       const lost = new Promise<void>((resolve) => {
         onLost(link.peer, resolve);

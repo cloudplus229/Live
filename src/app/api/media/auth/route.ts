@@ -1,3 +1,4 @@
+import { query } from "@/lib/db";
 import { env } from "@/lib/env";
 import { roomIdFromPath } from "@/lib/media";
 import { isNodeAddress } from "@/lib/nodes";
@@ -15,6 +16,10 @@ export async function POST(request: Request): Promise<Response> {
   const roomId = roomIdFromPath(field("path"));
   // เครื่องวิดีโอของเราดึงสัญญาณต่อกันผ่านเครือข่ายภายใน
   if (action === "read" && field("protocol") === "rtsp") return roomId && (await isNodeAddress(field("ip"))) ? new Response(null, { status: 204 }) : deny();
-  if (!roomId || field("protocol") !== "webrtc" || !verifyMediaToken(field("token"), roomId, action, env.mediaSecret)) return deny();
-  return (await getRoom(roomId))?.status === "live" ? new Response(null, { status: 204 }) : deny();
+  if (!roomId || field("protocol") !== "webrtc") return deny();
+  const preview = action === "read" && verifyMediaToken(field("token"), roomId, "preview", env.mediaSecret);
+  if (!preview && !verifyMediaToken(field("token"), roomId, action, env.mediaSecret)) return deny();
+  if ((await getRoom(roomId))?.status !== "live") return deny();
+  if (preview) await query("UPDATE rooms SET preview_id = $2 WHERE id = $1", [roomId, field("id")]);
+  return new Response(null, { status: 204 });
 }

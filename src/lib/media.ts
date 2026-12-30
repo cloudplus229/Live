@@ -7,7 +7,7 @@ export const originPath = (roomId: string) => `live/${roomId}`;
 export const relayPath = (origin: MediaNode, roomId: string) => `relay/${origin.address}/${roomId}`;
 export const roomIdFromPath = (path: string) => /^(?:live|relay\/[0-9.]+)\/([0-9a-f-]{36})$/.exec(path)?.[1] ?? null;
 
-type MediaPath = { name: string; ready: boolean; source: { type: string; id: string } | null; readers: { type: string }[] };
+type MediaPath = { name: string; ready: boolean; source: { type: string; id: string } | null; readers: { type: string; id: string }[] };
 
 async function call(node: MediaNode, path: string, method = "GET"): Promise<Response> {
   const response = await fetch(`http://${node.address}:9997${path}`, {

@@ -32,7 +32,7 @@ export function CoverPicker({ cover, disabled, onChange }: { cover: Cover; disab
       </button>
       <div className="grow">
         <strong>รูปหน้าปก</strong>
-        {error ? <p className="small error" role="alert">{error}</p> : <p className="small muted">{busy ? "กำลังเตรียมรูป" : cover ? "แสดงบนหน้าแรกระหว่างไลฟ์" : "ถ้าไม่เพิ่ม จะใช้ภาพจากกล้อง"}</p>}
+        {error ? <p className="small error" role="alert">{error}</p> : <p className="small muted">{busy ? "กำลังเตรียมรูป" : cover ? "แสดงบนหน้าแรกระหว่างไลฟ์" : "ถ้าไม่เพิ่ม จะใช้ภาพจากไลฟ์"}</p>}
       </div>
       {cover && <button type="button" className="text-button small" disabled={disabled || busy} onClick={() => onChange(null)}>ลบรูป</button>}
       <input

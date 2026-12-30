@@ -18,5 +18,5 @@ export default async function GoLive() {
     );
   }
   const room = await liveRoomOf(user.id);
-  return <HostStage resume={room && { id: room.id, title: room.title, category: room.category, coverUrl: room.coverCustom ? coverUrl(room) : undefined }} />;
+  return <HostStage resume={room && { room, coverUrl: room.coverCustom ? coverUrl(room) : undefined }} />;
 }

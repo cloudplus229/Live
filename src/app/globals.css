@@ -198,3 +198,10 @@ button:disabled { opacity: 0.55; cursor: default; }
 .cover-preview { flex: none; display: grid; place-items: center; width: 64px; height: 69px; padding: 0; overflow: hidden; border: 1px dashed var(--edge); border-radius: 10px; background: var(--panel); font-size: 28px; }
 .cover-preview:has(img) { border-style: solid; }
 .cover-preview img { width: 100%; height: 100%; object-fit: cover; }
+
+/* ค่าสำหรับใส่ใน OBS */
+h3 { margin: 0; font-size: 16px; }
+.steps { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.copy-field { display: flex; align-items: center; border: 1px solid var(--edge); border-radius: 14px; background: var(--ground); overflow: hidden; }
+.field .copy-field input { flex: 1; min-width: 0; height: 46px; padding-right: 4px; border: 0; background: none; font-size: 14px; text-overflow: ellipsis; }
+.copy-field button { flex: none; min-height: 46px; padding: 0 10px; color: var(--gem); font-size: 14px; font-weight: 600; }

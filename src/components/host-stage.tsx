@@ -6,17 +6,19 @@ import { removeCover, sendCover, snapshot } from "@/lib/cover";
 import type { Room } from "@/lib/rooms";
 import type { Supporter } from "@/lib/wallet";
 import { CATEGORIES } from "@/lib/validate";
-import { onLost, publish, type Connection } from "@/lib/webrtc";
+import { keepWatching, onLost, publish, type Connection } from "@/lib/webrtc";
 import { Audience } from "./audience";
 import { CoverPicker, type Cover } from "./cover-picker";
 import { Icon } from "./icons";
+import { ObsSetup } from "./obs-setup";
 import { ReceivedGifts } from "./received-gifts";
 import { RoomFeed } from "./room-feed";
 import { useDesktop } from "./use-desktop";
 import "./watch.css";
 
 type Facing = "user" | "environment";
-type Resume = { id: string; title: string; category: string; coverUrl?: string } | null;
+type Source = Room["source"];
+type Resume = { room: Room; coverUrl?: string } | null;
 
 function cameraError(e: unknown): string {
   const name = e instanceof DOMException ? e.name : "";
@@ -29,6 +31,9 @@ function cameraError(e: unknown): string {
 const videoFor = (facing: Facing): MediaTrackConstraints => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
 
 const COVER_EVERY_MS = 20_000;
+const OBS_EVERY_MS = 2000;
+/** จำไว้ในเครื่อง คนที่ใช้ OBS จะได้ไม่ถูกขอเปิดกล้องทุกครั้ง */
+const SOURCE_KEY = "live-source";
 
 export function HostStage({ resume }: { resume: Resume }) {
   const video = useRef<HTMLVideoElement>(null);
@@ -39,12 +44,15 @@ export function HostStage({ resume }: { resume: Resume }) {
 
   const [ready, setReady] = useState(false);
   const [facing, setFacing] = useState<Facing>("user");
-  const [title, setTitle] = useState(resume?.title ?? "");
-  const [category, setCategory] = useState(resume?.category ?? CATEGORIES[0]);
+  // ห้องที่ไลฟ์ผ่าน OBS ไม่ต้องเตรียมอะไร กลับเข้าหน้าคุมห้องได้เลย
+  const resumeObs = resume?.room.source === "obs";
+  const [source, setSource] = useState<Source | null>(resume?.room.source ?? null);
+  const [title, setTitle] = useState(resume?.room.title ?? "");
+  const [category, setCategory] = useState(resume?.room.category ?? CATEGORIES[0]);
   const [cover, setCover] = useState<Cover>(resume?.coverUrl ? { url: resume.coverUrl } : null);
   // เซิร์ฟเวอร์มีรูปที่ผู้ไลฟ์เลือกอยู่แล้วหรือไม่
   const coverSaved = useRef(!!resume?.coverUrl);
-  const [phase, setPhase] = useState<"setup" | "starting" | "live" | "ended">("setup");
+  const [phase, setPhase] = useState<"setup" | "starting" | "waiting" | "live" | "ended">(resumeObs ? "live" : "setup");
   const [connected, setConnected] = useState(false);
   const [mic, setMic] = useState(true);
   const [camera, setCamera] = useState(true);
@@ -52,10 +60,12 @@ export function HostStage({ resume }: { resume: Resume }) {
   const [listing, setListing] = useState(false);
   const [giftCount, setGiftCount] = useState(0);
   const [error, setError] = useState("");
-  const [room, setRoom] = useState<Room | null>(null);
+  const [room, setRoom] = useState<Room | null>(resumeObs ? resume.room : null);
   const [supporters, setSupporters] = useState<Supporter[]>([]);
   const [now, setNow] = useState(() => Date.now());
+  const [wide, setWide] = useState(false);
   const desktop = useDesktop();
+  const obs = source === "obs";
 
   const openCamera = useCallback(async () => {
     setError("");
@@ -79,19 +89,33 @@ export function HostStage({ resume }: { resume: Resume }) {
   }, []);
 
   useEffect(() => {
+    if (!source) setSource(localStorage.getItem(SOURCE_KEY) === "obs" ? "obs" : "camera");
+    if (source !== "camera") return;
     let gone = false;
-    void openCamera().then((stream) => gone && stream?.getTracks().forEach((t) => t.stop()));
+    const close = () => {
+      media.current?.getTracks().forEach((t) => t.stop());
+      media.current = null;
+      if (video.current) video.current.srcObject = null;
+      setReady(false);
+    };
+    // กล้องอาจเพิ่งเปิดเสร็จหลังเปลี่ยนไปใช้ OBS หรือออกจากหน้าแล้ว
+    void openCamera().then(() => gone && close());
+    return () => {
+      gone = true;
+      close();
+    };
+  }, [openCamera, source]);
+
+  useEffect(() => {
     // ปิดแท็บหรือโหลดใหม่ ให้เซิร์ฟเวอร์รู้ทันทีว่าภาพหยุดแล้ว
     const leave = () => connection.current?.close();
     window.addEventListener("pagehide", leave);
     return () => {
-      gone = true;
       window.removeEventListener("pagehide", leave);
       session.current?.abort();
       connection.current?.close();
-      media.current?.getTracks().forEach((t) => t.stop());
     };
-  }, [openCamera]);
+  }, []);
 
   // ระหว่างไลฟ์ อ่านจำนวนผู้ชมและสถานะห้อง กันหน้าจอดับ และเตือนก่อนปิดหน้า
   const roomId = room?.id;
@@ -103,8 +127,11 @@ export function HostStage({ resume }: { resume: Resume }) {
       if (!result || session.current?.signal.aborted) return;
       setRoom(result.room);
       if (result.room.status === "ended") finish();
+      // OBS ต่อวิดีโอไม่สำเร็จ ห้องจึงกลับไปรอใหม่
+      if (result.room.status === "preparing") setPhase("waiting");
     }, 5000);
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    // ปิดหน้านี้แล้วภาพจาก OBS ยังไปต่อ จึงไม่ต้องเตือน
+    const warn = (e: BeforeUnloadEvent) => !obs && e.preventDefault();
     let lock: WakeLockSentinel | undefined;
     const keepAwake = () => {
       if (document.visibilityState === "visible") void navigator.wakeLock?.request("screen").then((l) => (lock = l)).catch(() => {});
@@ -119,12 +146,64 @@ export function HostStage({ resume }: { resume: Resume }) {
       document.removeEventListener("visibilitychange", keepAwake);
       void lock?.release().catch(() => {});
     };
+  }, [phase, roomId, obs]);
+
+  // รอ OBS และบอกเซิร์ฟเวอร์เป็นระยะว่ายังรออยู่
+  useEffect(() => {
+    if (phase !== "waiting" || !roomId) return;
+    let gone = false;
+    let timer: ReturnType<typeof setTimeout>;
+    const check = async () => {
+      try {
+        const result = await request<{ room: Room }>(`/api/rooms/${roomId}/obs`, {});
+        if (gone) return;
+        setError("");
+        if (result.room.status === "live") return goOnAir(result.room);
+      } catch (e) {
+        if (gone) return;
+        setError(message(e));
+      }
+      timer = setTimeout(check, OBS_EVERY_MS);
+    };
+    timer = setTimeout(check, OBS_EVERY_MS);
+    return () => {
+      gone = true;
+      clearTimeout(timer);
+    };
   }, [phase, roomId]);
+
+  // ไลฟ์ผ่าน OBS หน้านี้เล่นภาพที่เซิร์ฟเวอร์ได้รับ ผู้ไลฟ์จะได้เห็นแบบเดียวกับผู้ชม
+  useEffect(() => {
+    if (phase !== "live" || !roomId || !obs) return;
+    const control = new AbortController();
+    void keepWatching(
+      roomId,
+      control.signal,
+      {
+        stream: (stream) => {
+          if (!video.current) return;
+          video.current.srcObject = stream;
+          void video.current.play().catch(() => {});
+        },
+        lost: () => setConnected(false),
+      },
+      true,
+    );
+    const element = video.current;
+    const leave = () => control.abort();
+    window.addEventListener("pagehide", leave);
+    return () => {
+      window.removeEventListener("pagehide", leave);
+      control.abort();
+      setConnected(false);
+      if (element) element.srcObject = null;
+    };
+  }, [phase, roomId, obs]);
 
   // ถ้าผู้ไลฟ์ไม่ได้เลือกรูปหน้าปก ส่งภาพจากกล้องเป็นระยะ หยุดเมื่อปิดกล้องเพราะภาพจะเป็นสีดำ
   const automatic = !cover;
   useEffect(() => {
-    if (phase !== "live" || !roomId || !camera || !automatic) return;
+    if (phase !== "live" || !roomId || !camera || !automatic || (obs && !connected)) return;
     const send = async () => {
       const image = video.current && (await snapshot(video.current));
       if (image) await sendCover(roomId, image, false).catch(() => {});
@@ -135,7 +214,7 @@ export function HostStage({ resume }: { resume: Resume }) {
       clearTimeout(first);
       clearInterval(timer);
     };
-  }, [phase, roomId, camera, automatic]);
+  }, [phase, roomId, camera, automatic, obs, connected]);
 
   useEffect(() => {
     if (phase !== "ended" || !roomId) return;
@@ -177,13 +256,38 @@ export function HostStage({ resume }: { resume: Resume }) {
     }
   }
 
+  function goOnAir(live: Room) {
+    setRoom(live);
+    setNow(Date.now());
+    setError("");
+    setPhase("live");
+  }
+
+  function choose(next: Source) {
+    setSource(next);
+    setError("");
+    localStorage.setItem(SOURCE_KEY, next);
+  }
+
+  async function stopWaiting() {
+    try {
+      const result = await request<{ room: Room }>(`/api/rooms/${room!.id}/obs`, undefined, "DELETE");
+      // OBS อาจต่อเข้ามาพอดีตอนกดกลับ
+      if (result.room.status === "live") return goOnAir(result.room);
+      setError("");
+      setPhase("setup");
+    } catch (e) {
+      setError(message(e));
+    }
+  }
+
   async function start() {
     setPhase("starting");
     setError("");
     const control = new AbortController();
     session.current = control;
     try {
-      const id = resume?.id ?? draft.current ?? (await request<{ id: string }>("/api/rooms", { title, category })).id;
+      const id = resume?.room.id ?? draft.current ?? (await request<{ id: string }>("/api/rooms", { title, category })).id;
       if (!resume) draft.current = id;
       if (cover?.image) {
         await sendCover(id, cover.image, true);
@@ -192,10 +296,14 @@ export function HostStage({ resume }: { resume: Resume }) {
         await removeCover(id);
         coverSaved.current = false;
       }
+      if (obs) {
+        const result = await request<{ room: Room }>(`/api/rooms/${id}/obs`, {});
+        if (result.room.status === "live") return goOnAir(result.room);
+        setRoom(result.room);
+        return setPhase("waiting");
+      }
       await connect(id, control.signal);
-      setRoom((await request<{ room: Room }>(`/api/rooms/${id}`)).room);
-      setNow(Date.now());
-      setPhase("live");
+      goOnAir((await request<{ room: Room }>(`/api/rooms/${id}`)).room);
     } catch (e) {
       control.abort();
       connection.current?.close();
@@ -276,7 +384,23 @@ export function HostStage({ resume }: { resume: Resume }) {
 
   return (
     <main className={`stage watch no-bar hosting${phase === "live" ? "" : " setup"}`}>
-      <video ref={video} className={facing === "user" ? "mirror" : undefined} autoPlay playsInline muted aria-label="ภาพจากกล้องของคุณ" />
+      {/* key สร้าง video ใหม่เมื่อเปลี่ยนแหล่งภาพ ภาพสุดท้ายจากกล้องจะได้ไม่ค้าง */}
+      <video
+        key={obs ? "obs" : "camera"}
+        ref={video}
+        className={obs ? (wide ? "wide" : undefined) : facing === "user" ? "mirror" : undefined}
+        autoPlay
+        playsInline
+        muted
+        onPlaying={() => obs && phase === "live" && setConnected(true)}
+        onResize={(e) => setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight)}
+        aria-label={obs ? "ภาพจาก OBS" : "ภาพจากกล้องของคุณ"}
+      />
+      {obs && !connected && (
+        <div className="center">
+          <p>{phase !== "live" ? "ภาพจาก OBS จะขึ้นตรงนี้เมื่อเริ่มไลฟ์" : room?.online ? "กำลังต่อภาพจาก OBS" : "ไม่มีสัญญาณจาก OBS ถ้าหายเกิน 1 นาที ไลฟ์จะจบเอง"}</p>
+        </div>
+      )}
       {phase === "live" ? (
         <>
           <div className="top">
@@ -289,11 +413,11 @@ export function HostStage({ resume }: { resume: Resume }) {
           {desktop && <Audience room={room!} />}
           <RoomFeed roomId={room!.id} canChat panel={desktop} onGift={(gift) => { setGiftCount((n) => n + 1); setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) }); }}>
             {error && <p role="alert">{error}</p>}
-            <div className="controls">
+            {!obs && <div className="controls">
               <button aria-pressed={mic} onClick={() => toggle("audio")}>{mic ? "ปิดไมค์" : "เปิดไมค์"}</button>
               <button aria-pressed={camera} onClick={() => toggle("video")}>{camera ? "ปิดกล้อง" : "เปิดกล้อง"}</button>
               <button onClick={flip}>สลับกล้อง</button>
-            </div>
+            </div>}
           </RoomFeed>
           {listing && (
             <section className="sheet form" aria-label="รายการของขวัญ">
@@ -307,7 +431,7 @@ export function HostStage({ resume }: { resume: Resume }) {
           {confirming && (
             <section className="sheet form" aria-label="ยืนยันจบไลฟ์">
               <h2>จบไลฟ์ตอนนี้ไหม</h2>
-              <p className="muted">ผู้ชมทุกคนจะออกจากห้องทันที</p>
+              <p className="muted">ผู้ชมทุกคนจะออกจากห้องทันที{obs && " แล้วกด Stop Streaming ใน OBS ด้วย"}</p>
               <div className="row">
                 <button className="secondary grow" onClick={() => setConfirming(false)}>ไลฟ์ต่อ</button>
                 <button className="primary grow" onClick={end}>จบไลฟ์</button>
@@ -315,15 +439,36 @@ export function HostStage({ resume }: { resume: Resume }) {
             </section>
           )}
         </>
+      ) : phase === "waiting" ? (
+        <>
+          <div className="top">
+            <h1 className="pill" style={{ fontSize: 18 }}>รอ OBS</h1>
+          </div>
+          <section className="sheet form" aria-label="รอ OBS">
+            <div role="status">
+              <h2>กด Start Streaming ใน OBS</h2>
+              <p className="muted">ไลฟ์จะเริ่มทันทีเมื่อ OBS ต่อเข้ามา เปิดหน้านี้ค้างไว้</p>
+            </div>
+            {error && <p className="error" role="alert">{error}</p>}
+            <button className="secondary" onClick={stopWaiting}>กลับไปแก้ห้อง</button>
+            <ObsSetup />
+          </section>
+        </>
       ) : (
         <>
           <div className="top">
             <h1 className="pill" style={{ fontSize: 18 }}>{resume ? "ไลฟ์ค้างอยู่" : "เตรียมไลฟ์"}</h1>
             <span className="grow" />
-            <button className="round" onClick={flip} disabled={!ready} aria-label="สลับกล้อง"><Icon name="flip" /></button>
+            {!obs && <button className="round" onClick={flip} disabled={!ready} aria-label="สลับกล้อง"><Icon name="flip" /></button>}
             <Link className="round" href="/" aria-label="ยกเลิก"><Icon name="close" /></Link>
           </div>
           <form className="sheet form" onSubmit={(e) => { e.preventDefault(); void start(); }}>
+            {!resume && (
+              <div className="chips" role="group" aria-label="ไลฟ์ด้วย">
+                <button type="button" className="chip" aria-pressed={!obs} disabled={phase === "starting"} onClick={() => choose("camera")}>กล้องเครื่องนี้</button>
+                <button type="button" className="chip" aria-pressed={obs} disabled={phase === "starting"} onClick={() => choose("obs")}>โปรแกรม OBS</button>
+              </div>
+            )}
             <label className="field"><span>ชื่อห้อง</span><input value={title} onChange={(e) => { setTitle(e.target.value); draft.current = null; }} required maxLength={50} disabled={!!resume} /></label>
             {!resume && (
               <div className="chips" role="group" aria-label="หมวด">
@@ -332,8 +477,8 @@ export function HostStage({ resume }: { resume: Resume }) {
             )}
             <CoverPicker cover={cover} disabled={phase === "starting"} onChange={setCover} />
             {error && <p className="error" role="alert">{error}</p>}
-            {ready ? (
-              <button className="primary" disabled={phase === "starting"}>{phase === "starting" ? "กำลังเริ่ม" : resume ? "ไลฟ์ต่อ" : "เริ่มไลฟ์"}</button>
+            {ready || obs ? (
+              <button className="primary" disabled={phase === "starting"}>{phase === "starting" ? "กำลังเริ่ม" : obs ? "ต่อไป" : resume ? "ไลฟ์ต่อ" : "เริ่มไลฟ์"}</button>
             ) : (
               <button className="primary" type="button" onClick={openCamera}>เปิดกล้องและไมค์</button>
             )}

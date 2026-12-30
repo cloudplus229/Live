@@ -52,6 +52,8 @@ async function updateRooms(resumed: boolean): Promise<boolean> {
     [nodes.map((n) => n.node.name), nodes.map((n) => n.streams.reduce((sum, s) => sum + s.readers.length, 0))],
   );
 
+  // ผู้ไลฟ์ที่ดูภาพของตัวเองไม่ใช่ผู้ชม
+  const previews = new Set((await query<{ id: string }>("SELECT preview_id AS id FROM rooms WHERE status = 'live' AND preview_id IS NOT NULL")).map((r) => r.id));
   const publishing = [];
   const viewers = new Map<string, number>();
   for (const { node, streams } of nodes) {
@@ -60,7 +62,7 @@ async function updateRooms(resumed: boolean): Promise<boolean> {
       if (!id || !stream.ready) continue;
       if (stream.name === originPath(id)) publishing.push({ id, node, stream });
       // ไม่นับเครื่องวิดีโออื่นที่มาดึงสัญญาณ
-      viewers.set(id, (viewers.get(id) ?? 0) + stream.readers.filter((r) => r.type === "webRTCSession").length);
+      viewers.set(id, (viewers.get(id) ?? 0) + stream.readers.filter((r) => r.type === "webRTCSession" && !previews.has(r.id)).length);
     }
   }
 
