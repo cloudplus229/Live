@@ -6,6 +6,8 @@ import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/contact_form.dart';
+import '../widgets/email_code.dart';
 
 /// คืน true เมื่อเข้าสู่ระบบแล้ว
 Future<bool> requireLogin(BuildContext context) async =>
@@ -24,12 +26,15 @@ class _LoginScreenState extends State<LoginScreen> {
   final _displayName = TextEditingController();
   final _password = TextEditingController();
   final _birth = TextEditingController();
-  bool _creating = false, _shown = false, _busy = false;
-  String? _error;
+  final _email = TextEditingController();
+  final _phone = TextEditingController();
+  final _step = CodeStep();
+  bool _creating = false, _shown = false;
 
   @override
   void dispose() {
-    for (final field in [_username, _displayName, _password, _birth]) {
+    _step.dispose();
+    for (final field in [_username, _displayName, _password, _birth, _email, _phone]) {
       field.dispose();
     }
     super.dispose();
@@ -49,26 +54,25 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _submit() async {
-    if (_busy || !_form.currentState!.validate()) return;
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    if (!_form.currentState!.validate()) return;
+    final account = {'username': _username.text.trim(), 'password': _password.text};
+    final done = _creating
+        ? await _step.start({...account, 'displayName': _displayName.text.trim(), 'birthDate': _birth.text, 'email': _email.text.trim(), 'phone': _phone.text.trim()}, app.api.register)
+        : await _step.start(account, (_) async {
+            await app.api.login(_username.text.trim(), _password.text);
+            return null;
+          });
+    if (done) await _finish();
+  }
+
+  Future<void> _finish() async {
     try {
-      final username = _username.text.trim();
-      if (_creating) {
-        await app.api.register(username: username, displayName: _displayName.text.trim(), password: _password.text, birthDate: _birth.text);
-      } else {
-        await app.api.login(username, _password.text);
-      }
       await app.refresh();
       TextInput.finishAutofillContext();
       if (app.me == null) throw ApiError(0, 'เข้าสู่ระบบแล้วแต่โหลดบัญชีไม่ได้ ลองใหม่อีกครั้ง');
       if (mounted) Navigator.pop(context, true);
     } catch (e) {
-      if (mounted) setState(() => _error = errorText(e));
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      _step.fail(e);
     }
   }
 
@@ -114,13 +118,25 @@ class _LoginScreenState extends State<LoginScreen> {
                 color: C.ground,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
               ),
-              child: SingleChildScrollView(padding: EdgeInsets.fromLTRB(20, 28, 20, 24 + MediaQuery.viewPaddingOf(context).bottom), child: _fields(context)),
+              child: SingleChildScrollView(
+                padding: EdgeInsets.fromLTRB(20, 28, 20, 24 + MediaQuery.viewPaddingOf(context).bottom),
+                child: ListenableBuilder(listenable: _step, builder: (context, _) => _step.waiting ? _verify(context) : _fields(context)),
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _verify(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 16,
+    children: [
+      Text('ยืนยันอีเมล', style: Theme.of(context).textTheme.headlineMedium),
+      EmailCode(_step, action: 'ยืนยันและสมัคร', onDone: _finish),
+    ],
+  );
 
   Widget _fields(BuildContext context) => Form(
     key: _form,
@@ -167,6 +183,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
             validator: (v) => v!.isEmpty || (_creating && v.length < 8) ? (_creating ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร' : 'ใส่รหัสผ่าน') : null,
           ),
+          if (_creating) ...[EmailField(_email), PhoneField(_phone)],
           if (_creating)
             TextFormField(
               controller: _birth,
@@ -175,15 +192,15 @@ class _LoginScreenState extends State<LoginScreen> {
               decoration: const InputDecoration(labelText: 'วันเกิด', helperText: 'ต้องอายุ 18 ปีขึ้นไปจึงจะไลฟ์และส่งของขวัญได้', suffixIcon: Icon(Icons.calendar_today_rounded)),
               validator: (v) => v!.isEmpty ? 'เลือกวันเกิด' : null,
             ),
-          if (_error != null) ErrorLine(_error!),
-          FilledButton(onPressed: _busy ? null : _submit, child: Text(_busy ? 'รอสักครู่' : (_creating ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'))),
+          if (_step.error != null) ErrorLine(_step.error!),
+          FilledButton(onPressed: _step.busy ? null : _submit, child: Text(_step.busy ? 'รอสักครู่' : (_creating ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'))),
           TextButton(
-            onPressed: _busy
+            onPressed: _step.busy
                 ? null
                 : () => setState(() {
                     _creating = !_creating;
                     _shown = false;
-                    _error = null;
+                    _step.back();
                   }),
             child: Text(_creating ? 'มีบัญชีแล้ว เข้าสู่ระบบ' : 'ยังไม่มีบัญชี สมัครสมาชิก'),
           ),

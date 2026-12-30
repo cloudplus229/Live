@@ -10,6 +10,7 @@ import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/contact_form.dart';
 
 final _version = PackageInfo.fromPlatform().then((info) => info.version);
 
@@ -347,6 +348,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
         const SizedBox(height: 14),
         FilledButton(onPressed: _busy ? null : _save, child: const Text('บันทึกชื่อ')),
         const SizedBox(height: 20),
+        ListenableBuilder(
+          listenable: app,
+          builder: (_, _) => switch (app.me?.contact) {
+            final contact? => Padding(
+              padding: const EdgeInsets.only(bottom: 20),
+              child: ContactForm(contact),
+            ),
+            null => const SizedBox.shrink(),
+          },
+        ),
         StatRow('ชื่อผู้ใช้', '@${app.me?.username ?? ''}'),
         if (app.canChangeServer && app.hasServer) ...[
           StatRow('เว็บที่ต่ออยู่', app.api.server.host),

@@ -106,8 +106,10 @@ class Api {
   }
 
   Future<void> login(String username, String password) => post('/api/auth/login', {'username': username, 'password': password});
-  Future<void> register({required String username, required String displayName, required String password, required String birthDate}) =>
-      post('/api/auth/register', {'username': username, 'displayName': displayName, 'password': password, 'birthDate': birthDate});
+
+  /// ทั้งสองคืนเลขที่ของรหัสเมื่อต้องยืนยันอีเมลก่อน ให้ส่งข้อมูลเดิมมาอีกครั้งพร้อม verification และ code
+  Future<String?> register(Json body) async => (await post('/api/auth/register', body))['verify'];
+  Future<String?> saveContact(Json body) async => (await post('/api/me/contact', body))['verify'];
   Future<void> logout() => post('/api/auth/logout');
   Future<void> rename(String displayName) => post('/api/me', {'displayName': displayName});
   Future<void> sendAvatar(Uint8List jpeg) => postJpeg('/api/me/avatar', jpeg);
