@@ -17,9 +17,11 @@ export async function POST(request: Request): Promise<Response> {
   // เครื่องวิดีโอของเราดึงสัญญาณต่อกันผ่านเครือข่ายภายใน
   if (action === "read" && field("protocol") === "rtsp") return roomId && (await isNodeAddress(field("ip"))) ? new Response(null, { status: 204 }) : deny();
   if (!roomId || field("protocol") !== "webrtc") return deny();
-  const preview = action === "read" && verifyMediaToken(field("token"), roomId, "preview", env.mediaSecret);
-  if (!preview && !verifyMediaToken(field("token"), roomId, action, env.mediaSecret)) return deny();
+  const allowed = action === "publish" ? (["publish"] as const) : (["read", "preview", "peek"] as const);
+  const granted = allowed.find((a) => verifyMediaToken(field("token"), roomId, a, env.mediaSecret));
+  if (!granted) return deny();
   if ((await getRoom(roomId))?.status !== "live") return deny();
-  if (preview) await query("UPDATE rooms SET preview_id = $2 WHERE id = $1", [roomId, field("id")]);
+  if (granted === "peek") await query("INSERT INTO peeks (id) VALUES ($1) ON CONFLICT DO NOTHING", [field("id")]);
+  if (granted === "preview") await query("UPDATE rooms SET preview_id = $2 WHERE id = $1", [roomId, field("id")]);
   return new Response(null, { status: 204 });
 }

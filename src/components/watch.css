@@ -39,6 +39,10 @@
   .watch .caption > .unmute { z-index: 1; grid-column: 1; grid-row: 1 / -1; place-self: end center; margin-bottom: calc(var(--bar) + 24px); }
   .watch .gift-feed { z-index: 1; grid-column: 1; grid-row: 1 / -1; place-self: end start; max-width: calc(100% - 24px); margin: 0 12px calc(var(--bar) + 16px); pointer-events: none; }
 
+  .volume { z-index: 1; grid-column: 1; grid-row: 1 / -1; place-self: end; display: flex; align-items: center; height: 44px; margin: 0 12px calc(var(--bar) + 12px); padding-right: 16px; border-radius: 22px; background: var(--glass); }
+  .volume button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 22px; }
+  .volume input { width: 96px; height: 44px; margin: 0; accent-color: var(--mango); cursor: pointer; }
+
   .audience { z-index: 1; grid-column: 2; grid-row: 1; margin: 0 14px; padding: 14px 0 12px; border-bottom: 1px solid var(--line); }
   .audience h2 { font-size: 16px; }
   .audience ol { margin: 6px 0 0; padding: 0; list-style: none; }

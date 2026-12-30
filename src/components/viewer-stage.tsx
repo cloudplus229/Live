@@ -14,6 +14,8 @@ import { Icon } from "./icons";
 import { RoomFeed } from "./room-feed";
 import { ShareButton } from "./share-button";
 import { useDesktop } from "./use-desktop";
+import { useSound } from "./use-sound";
+import { VolumeControl } from "./volume-control";
 import "./watch.css";
 
 export function ViewerStage({ initial, viewer, following }: { initial: Room; following: boolean; viewer: "guest" | "member" | "host" }) {
@@ -22,10 +24,11 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
   const [playing, setPlaying] = useState(false);
   const [stalled, setStalled] = useState(false);
   const [soundOnly, setSoundOnly] = useState(false);
-  const [silent, setSilent] = useState(false);
   const [wide, setWide] = useState(false);
   const [sheet, setSheet] = useState<{ kind: "gift"; gift?: string } | { kind: "coins" } | null>(null);
   const desktop = useDesktop();
+  const sound = useSound(video, desktop);
+  const { block } = sound;
   const ended = room.status === "ended";
   const id = initial.id;
 
@@ -51,8 +54,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
       } catch {
         if (signal.aborted) return;
         // เบราว์เซอร์มือถือไม่ให้เปิดเสียงเองจนกว่าผู้ใช้จะแตะ จึงเริ่มแบบไม่มีเสียงก่อน
-        element.muted = true;
-        setSilent(true);
+        block();
         await element.play().catch(() => {});
       }
     }
@@ -69,7 +71,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
       control.abort();
       element.srcObject = null;
     };
-  }, [id, ended]);
+  }, [id, ended, block]);
 
   // เมื่อผู้ไลฟ์หายไปกะทันหัน เซิร์ฟเวอร์ใช้เวลาราวครึ่งนาทีกว่าจะรู้ จึงดูจากภาพที่หยุดเดินแทน
   useEffect(() => {
@@ -90,13 +92,6 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
     }, 1000);
     return () => clearInterval(timer);
   }, [ended]);
-
-  function unmute() {
-    if (!video.current) return;
-    video.current.muted = false;
-    void video.current.play();
-    setSilent(false);
-  }
 
   return (
     <main className={`stage watch${ended ? " over no-bar" : viewer === "host" ? " no-bar" : ""}`}>
@@ -128,9 +123,10 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
             roomId={id}
             canChat={viewer !== "guest"}
             panel={desktop}
-            above={silent && playing && <button className="primary unmute" onClick={unmute}>แตะเพื่อเปิดเสียง</button>}
+            above={(desktop ? sound.blocked : sound.muted) && (playing || soundOnly) && <button className="primary unmute" onClick={() => sound.change({ muted: false })}>แตะเพื่อเปิดเสียง</button>}
             beside={viewer !== "host" && <button className="round gift-button" onClick={() => setSheet({ kind: "gift" })} aria-label="เลือกของขวัญ"><Icon name="gift" /></button>}
           />
+          {desktop && <VolumeControl sound={sound} />}
           {desktop && viewer !== "host" && <GiftBar onGift={(gift) => setSheet({ kind: "gift", gift })} onCoins={() => setSheet({ kind: "coins" })} />}
           {sheet?.kind === "gift" && <GiftSheet key={sheet.gift} roomId={id} gift={sheet.gift} onClose={() => setSheet(null)} />}
           {sheet?.kind === "coins" && <CoinSheet roomId={id} onClose={() => setSheet(null)} />}

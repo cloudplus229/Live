@@ -198,7 +198,7 @@ export function HostStage({ resume }: { resume: Resume }) {
         },
         lost: () => setConnected(false),
       },
-      true,
+      "preview",
     );
     const element = video.current;
     const leave = () => control.abort();

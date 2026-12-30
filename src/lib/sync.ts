@@ -52,8 +52,14 @@ async function updateRooms(resumed: boolean): Promise<boolean> {
     [nodes.map((n) => n.node.name), nodes.map((n) => n.streams.reduce((sum, s) => sum + s.readers.length, 0))],
   );
 
-  // ผู้ไลฟ์ที่ดูภาพของตัวเองไม่ใช่ผู้ชม
-  const previews = new Set((await query<{ id: string }>("SELECT preview_id AS id FROM rooms WHERE status = 'live' AND preview_id IS NOT NULL")).map((r) => r.id));
+  // ผู้ไลฟ์ที่ดูภาพของตัวเอง และคนที่เห็นไลฟ์เด่นบนหน้าแรก ไม่ใช่ผู้ชม
+  const uncounted = new Set(
+    (
+      await query<{ id: string }>("SELECT preview_id AS id FROM rooms WHERE status = 'live' AND preview_id IS NOT NULL UNION ALL SELECT id FROM peeks WHERE id = ANY($1)", [
+        nodes.flatMap((n) => n.streams.flatMap((s) => s.readers.map((r) => r.id))),
+      ])
+    ).map((r) => r.id),
+  );
   const publishing = [];
   const viewers = new Map<string, number>();
   for (const { node, streams } of nodes) {
@@ -62,7 +68,7 @@ async function updateRooms(resumed: boolean): Promise<boolean> {
       if (!id || !stream.ready) continue;
       if (stream.name === originPath(id)) publishing.push({ id, node, stream });
       // ไม่นับเครื่องวิดีโออื่นที่มาดึงสัญญาณ
-      viewers.set(id, (viewers.get(id) ?? 0) + stream.readers.filter((r) => r.type === "webRTCSession" && !previews.has(r.id)).length);
+      viewers.set(id, (viewers.get(id) ?? 0) + stream.readers.filter((r) => r.type === "webRTCSession" && !uncounted.has(r.id)).length);
     }
   }
 
@@ -84,6 +90,7 @@ async function updateRooms(resumed: boolean): Promise<boolean> {
     [DROP_GRACE_SECONDS],
   );
   await query("DELETE FROM room_covers c USING rooms r WHERE r.id = c.room_id AND (r.status = 'ended' OR (r.status = 'preparing' AND c.updated_at < now() - interval '1 day'))");
+  await query("DELETE FROM peeks WHERE created_at < now() - interval '1 day'");
   await query("DELETE FROM rate_limits WHERE reset_at < now()");
 
   if (publishing.length > 0) {

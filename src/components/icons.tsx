@@ -14,6 +14,8 @@ const paths = {
   medal: <><circle cx="12" cy="15" r="5.500" /><path d="M9 10L6 3h12l-3 7M12 13v4" /></>,
   image: <><rect x="3" y="5" width="18" height="14" rx="2.500" /><path d="M3 16l5-5 4 4 3-3 6 6M15.500 9h.01" /></>,
   mail: <><rect x="3" y="5" width="18" height="14" rx="2.500" /><path d="M4 7l8 6 8-6" /></>,
+  sound: <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM15.500 9a4 4 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11" />,
+  muted: <path d="M4 9.500v5h3.500L12 18.500v-13L7.500 9.500zM16 9.500l5 5M21 9.500l-5 5" />,
   share: <path d="M13 5l7 6.500-7 6.500v-4c-5 0-8 1.500-10 4.500 .6-5.500 4-9 10-9.500z" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   next: <path d="M9 6l6 6-6 6" />,
