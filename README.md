@@ -31,6 +31,27 @@
 - Level คิดจากเหรียญที่ใช้ส่งของขวัญสะสม แก้เกณฑ์ที่ `src/lib/level.ts`
 - เลขเวอร์ชันมาจาก `package.json`
 
+### เข้าสู่ระบบด้วย Google
+
+ไม่บังคับ ปุ่มแสดงเมื่อตั้ง `GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_SECRET` ครบทั้งสองค่า ชื่อผู้ใช้และรหัสผ่านยังใช้ได้ตามเดิม
+
+- คนที่เข้าด้วย Google ครั้งแรกต้องตั้งชื่อผู้ใช้และใส่วันเกิดก่อน สมาชิกเดิมเชื่อม Google ได้ในหน้าตั้งค่า ระบบไม่จับคู่บัญชีให้เอง เพราะไม่มีอีเมลของสมาชิกเดิม
+- เก็บเฉพาะรหัสประจำบัญชี Google (`users.google_sub`) และไม่ขออีเมล ขั้นตอนระหว่างทางเก็บในคุกกี้ จึงใช้กับเว็บหลายเครื่องได้
+- Google ไม่ยอมให้เข้าสู่ระบบจากเบราว์เซอร์ที่ฝังในแอปอื่น ผู้ใช้ต้องเปิดเว็บใน Chrome หรือ Safari
+
+วิธีเปิดใช้
+
+1. เปิด https://console.cloud.google.com/auth/overview สร้างโปรเจกต์ แล้วกด **Get started** ใส่ชื่อแอปและอีเมล เลือก Audience เป็น **External**
+2. เปิดหน้า **Clients** กด **Create client** เลือก **Web application** ใส่ช่อง **Authorized redirect URIs** เป็น `https://<โดเมน>/api/auth/google/callback` ให้ตรงทุกตัวอักษร (ในเครื่องพัฒนาใช้ `http://localhost:3000/api/auth/google/callback`)
+3. คัดลอก Client ID และ Client secret ทันที เพราะ Google แสดง secret ครั้งเดียว
+4. หน้า **Audience** กด **Publish app** ให้สถานะเป็น In production
+5. ใส่สองค่านี้ใน `.env` ของเครื่อง `web` ทุกเครื่องให้เหมือนกัน แล้วรัน `docker compose up -d` ที่เครื่องนั้น
+
+   ```sh
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   ```
+
 ### หน้าดูไลฟ์บนคอม
 
 - จอกว้างตั้งแต่ 900px วิดีโออยู่กลาง แถบของขวัญอยู่ใต้วิดีโอ ผู้ชมและแชตอยู่ขวา แถบข้างเพิ่มมาเมื่อกว้างตั้งแต่ 1200px การจัดวางอยู่ใน `src/components/watch.css`
@@ -170,6 +191,13 @@ npm run dev
 npm run typecheck
 npm test
 npm run test:e2e   # ต้องเปิดระบบในเครื่องไว้ก่อน และตั้ง DATABASE_URL ถ้าไม่ใช่ค่าใน .env.example
+```
+
+`e2e/google.spec.ts` ข้ามไปถ้าไม่ได้เปิดเว็บกับ Google จำลอง
+
+```sh
+GOOGLE_CLIENT_ID=fake-client GOOGLE_CLIENT_SECRET=fake-secret NODE_OPTIONS="--import ./e2e/fake-google.mjs" npm run dev
+FAKE_GOOGLE=1 npx playwright test google
 ```
 
 ทดสอบแบบหลายเครื่อง จำลองเว็บ 2 เครื่องและวิดีโอ 3 เครื่องบน Linux เครื่องเดียว

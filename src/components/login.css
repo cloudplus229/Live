@@ -35,6 +35,11 @@
 .login-switch b { margin-left: 4px; color: var(--coral-text); font-weight: 700; }
 .login-switch:hover b { text-decoration: underline; text-underline-offset: 4px; }
 
+.login-or { display: flex; align-items: center; gap: 12px; margin: -8px 0; color: var(--muted); font-size: 14px; }
+.login-or::before, .login-or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.login-existing { text-align: center; text-wrap: pretty; }
+.login-existing a { color: var(--coral-text); font-weight: 700; }
+
 /* จอเตี้ย ย่อภาพให้เห็นปุ่มเข้าสู่ระบบโดยไม่ต้องเลื่อน */
 @media (max-height: 700px) and (max-width: 899px) {
   .login-scene { height: calc(136px + env(safe-area-inset-top)); }

@@ -33,6 +33,10 @@ export async function transaction<T>(work: (client: pg.PoolClient) => Promise<T>
   }
 }
 
-export function isUniqueViolation(e: unknown): boolean {
-  return typeof e === "object" && e !== null && (e as { code?: string }).code === "23505";
+export const isUniqueViolation = (e: unknown): boolean => violatedConstraint(e) !== null;
+
+/** ชื่อข้อกำหนดห้ามซ้ำที่ถูกละเมิด หรือ null ถ้าเป็นข้อผิดพลาดอื่น */
+export function violatedConstraint(e: unknown): string | null {
+  const error = e as { code?: string; constraint?: string } | null;
+  return typeof error === "object" && error?.code === "23505" ? (error.constraint ?? "") : null;
 }
