@@ -47,7 +47,9 @@ test("คนไลฟ์บนคอม: ภาพกล้องใหญ่ซ
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(page.locator(".audience, .quick-chat")).toHaveCount(0);
   expect((await box(".stage > video")).width).toBe(390);
-  await expect(chat).toHaveCount(2);
+  // สองข้อความกับบรรทัดของขวัญยังอยู่ครบ
+  await expect(chat).toHaveCount(3);
+  await expect(chat.last()).toContainText("กุหลาบ");
   await expect(page.getByText(/^ไลฟ์ \d\d:\d\d$/)).toBeVisible();
 
   await page.setViewportSize({ width: 1024, height: 700 });
