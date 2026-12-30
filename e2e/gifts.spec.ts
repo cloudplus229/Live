@@ -35,9 +35,24 @@ test("ส่งของขวัญแล้วทุกจอเห็นพ�
   await fan.getByRole("button", { name: /จรวด/ }).click();
   await expect(fan.getByRole("button", { name: "เหรียญไม่พอ" })).toBeDisabled();
 
+  // ผู้ไลฟ์ย้อนดูได้ว่าใครส่งอะไร และรายการที่เปิดอยู่เพิ่มเองเมื่อมีชิ้นใหม่
+  await page.getByRole("button", { name: "ดูของขวัญ" }).click();
+  const received = page.getByRole("list", { name: "ของขวัญที่ได้รับ" }).getByRole("listitem");
+  await expect(received).toHaveCount(1);
+  await expect(received.first()).toContainText("ต้นข้าวส่งมะม่วง ×5100 เพชร");
+  await fan.getByRole("button", { name: /กุหลาบ/ }).click();
+  await fan.getByRole("button", { name: "ส่ง 5 เหรียญ" }).click();
+  await expect(received).toHaveCount(2);
+  await expect(received.first()).toContainText("ส่งกุหลาบ ×5");
+  const list = `/api${new URL(guest.url()).pathname.replace("/room/", "/rooms/")}/gifts`;
+  expect((await guest.request.get(list)).status()).toBe(401);
+  expect((await fan.request.get(list)).status()).toBe(403);
+  await page.getByLabel("รายการของขวัญ").getByRole("button", { name: "ปิด" }).click();
+
   await page.getByRole("button", { name: "จบไลฟ์" }).click();
   await page.getByLabel("ยืนยันจบไลฟ์").getByRole("button", { name: "จบไลฟ์" }).click();
-  await expect(page.getByRole("listitem")).toHaveText(["ต้นข้าว100 เหรียญ"]);
+  await expect(received).toHaveCount(2);
+  await expect(page.locator(".supporters").getByRole("listitem")).toHaveText(["ต้นข้าว105 เหรียญ"]);
 });
 
 test("กดซ้ำไม่หักซ้ำ ส่งพร้อมกันเกินยอดไม่ได้ และกันคนที่ไม่มีสิทธิ์", async ({ page, browser }) => {

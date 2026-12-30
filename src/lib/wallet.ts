@@ -133,3 +133,15 @@ export const topSupporters = (roomId: string) =>
      WHERE g.room_id = $1 GROUP BY u.id ORDER BY coins DESC, min(g.created_at) LIMIT 3`,
     [roomId],
   );
+
+/** diamonds คิดด้วยอัตราเดียวกับตอนรับ */
+export type ReceivedGift = { id: string; sender: string; name: string; image: string; quantity: number; diamonds: number; at: string };
+
+/** ของขวัญล่าสุดที่ห้องได้รับ ใหม่สุดก่อน */
+export const receivedGifts = (roomId: string) =>
+  query<ReceivedGift>(
+    `SELECT s.id, u.display_name AS sender, g.name, g.image, s.quantity, s.coins * $2::int AS diamonds, s.created_at AS at
+     FROM gift_sends s JOIN users u ON u.id = s.sender_id JOIN gifts g ON g.id = s.gift_id
+     WHERE s.room_id = $1 ORDER BY s.created_at DESC, s.id LIMIT 100`,
+    [roomId, DIAMONDS_PER_COIN],
+  );

@@ -1,9 +1,12 @@
 import { HttpError, limit, readJson, respond } from "@/lib/api";
 import { publishEvent } from "@/lib/events";
-import { requireRoom, type RoomContext } from "@/lib/room-access";
+import { requireHost, requireRoom, type RoomContext } from "@/lib/room-access";
 import { currentUser } from "@/lib/session";
 import { ageOn, MIN_GIFT_AGE, parseGift } from "@/lib/validate";
-import { getWallet, sendGift } from "@/lib/wallet";
+import { getWallet, receivedGifts, sendGift } from "@/lib/wallet";
+
+/** ดูได้เฉพาะเจ้าของห้อง */
+export const GET = (_: Request, context: RoomContext) => respond(async () => ({ gifts: await receivedGifts((await requireHost(context)).id) }));
 
 export const POST = (request: Request, context: RoomContext) =>
   respond(async () => {

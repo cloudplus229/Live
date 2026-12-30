@@ -9,6 +9,7 @@ import { CATEGORIES } from "@/lib/validate";
 import { onLost, publish, type Connection } from "@/lib/webrtc";
 import { CoverPicker, type Cover } from "./cover-picker";
 import { Icon } from "./icons";
+import { ReceivedGifts } from "./received-gifts";
 import { RoomFeed } from "./room-feed";
 
 type Facing = "user" | "environment";
@@ -45,6 +46,8 @@ export function HostStage({ resume }: { resume: Resume }) {
   const [mic, setMic] = useState(true);
   const [camera, setCamera] = useState(true);
   const [confirming, setConfirming] = useState(false);
+  const [listing, setListing] = useState(false);
+  const [giftCount, setGiftCount] = useState(0);
   const [error, setError] = useState("");
   const [room, setRoom] = useState<Room | null>(null);
   const [supporters, setSupporters] = useState<Supporter[]>([]);
@@ -253,6 +256,12 @@ export function HostStage({ resume }: { resume: Resume }) {
             <ol className="supporters">{supporters.map((s, i) => <li key={i}><span>{s.name}</span><strong>{s.coins.toLocaleString("th-TH")} เหรียญ</strong></li>)}</ol>
           </section>
         )}
+        {room && room.diamonds > 0 && (
+          <section>
+            <h2>ของขวัญที่ได้รับ</h2>
+            <ReceivedGifts roomId={room.id} />
+          </section>
+        )}
         <span className="grow" />
         {/* โหลดหน้าใหม่ทั้งหน้าเพื่อเปิดกล้องและเริ่มห้องใหม่ */}
         <a className="primary" href="/go-live">ไลฟ์อีกครั้ง</a>
@@ -272,8 +281,8 @@ export function HostStage({ resume }: { resume: Resume }) {
             <span className="grow" />
             <button className="pill" onClick={() => setConfirming(true)}>จบไลฟ์</button>
           </div>
-          <p className="pill under-top"><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span></p>
-          <RoomFeed roomId={room!.id} canChat onGift={(gift) => setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) })}>
+          <button className="pill under-top" onClick={() => setListing(true)}><Icon name="gift" size={18} /><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span><span>ดูของขวัญ</span></button>
+          <RoomFeed roomId={room!.id} canChat onGift={(gift) => { setGiftCount((n) => n + 1); setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) }); }}>
             {error && <p role="alert">{error}</p>}
             <div className="controls">
               <button aria-pressed={mic} onClick={() => toggle("audio")}>{mic ? "ปิดไมค์" : "เปิดไมค์"}</button>
@@ -281,6 +290,15 @@ export function HostStage({ resume }: { resume: Resume }) {
               <button onClick={flip}>สลับกล้อง</button>
             </div>
           </RoomFeed>
+          {listing && (
+            <section className="sheet form" aria-label="รายการของขวัญ">
+              <div className="row between">
+                <h2>ของขวัญที่ได้รับ</h2>
+                <button className="round" onClick={() => setListing(false)} aria-label="ปิด"><Icon name="close" /></button>
+              </div>
+              <ReceivedGifts roomId={room!.id} count={giftCount} />
+            </section>
+          )}
           {confirming && (
             <section className="sheet form" aria-label="ยืนยันจบไลฟ์">
               <h2>จบไลฟ์ตอนนี้ไหม</h2>
