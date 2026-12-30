@@ -35,7 +35,7 @@ test("ค้นหาห้อง กระดิ่งบอกคนที่�
   const mic = gifts.find((g: { id: string }) => g.id === "mic");
   const quantity = Math.floor(1000 / mic.price);
   expect((await fan.request.post(`/api/rooms/${room.id}/gifts`, { data: { giftId: "mic", quantity, price: mic.price, key: crypto.randomUUID() } })).status()).toBe(200);
-  await fan.getByRole("link", { name: "อันดับ", exact: true }).click();
+  await fan.getByRole("link", { name: /^อันดับผู้ใช้/ }).click();
   await expect(fan.getByRole("list", { name: "อันดับผู้ส่งของขวัญ" }).getByText(`${name} (คุณ)`)).toBeVisible();
   await fan.getByRole("link", { name: "ผู้ไลฟ์", exact: true }).click();
   await expect(fan.getByRole("list", { name: "อันดับผู้ไลฟ์" }).getByRole("listitem").first()).toBeVisible();

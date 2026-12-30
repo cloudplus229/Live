@@ -1,5 +1,5 @@
 import { BannerForm } from "@/components/admin/banner-form";
-import { DeleteBanner } from "@/components/admin/delete-banner";
+import { DeleteButton } from "@/components/delete-button";
 import { bannerUrl, listBanners, MAX_BANNERS } from "@/lib/banners";
 
 export default async function Banners() {
@@ -16,7 +16,7 @@ export default async function Banners() {
               <li key={b.id}>
                 <img className="banner-thumb" src={bannerUrl(b.id)} alt="" />
                 <span className="grow"><strong>{b.title}</strong><br /><span className="small muted">{b.link ?? "ไม่มีลิงก์"}</span></span>
-                <DeleteBanner id={b.id} title={b.title} />
+                <DeleteButton path={`/api/admin/banners/${b.id}`} label={`ลบ ${b.title}`} />
               </li>
             ))}
           </ul>

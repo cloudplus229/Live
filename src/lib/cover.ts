@@ -65,4 +65,12 @@ export async function sendBanner(image: Blob, title: string, link: string): Prom
   if (!response?.ok) throw new RequestError(response?.status ?? 0, (await response?.json().catch(() => null))?.error ?? "ส่งภาพแบนเนอร์ไม่สำเร็จ ลองใหม่อีกครั้ง");
 }
 
+export async function sendPost(text: string, image?: Blob): Promise<void> {
+  const body = new FormData();
+  body.set("text", text);
+  if (image) body.set("image", image, "image.jpg");
+  const response = await fetch("/api/posts", { method: "POST", body }).catch(() => null);
+  if (!response?.ok) throw new RequestError(response?.status ?? 0, (await response?.json().catch(() => null))?.error ?? "โพสต์ไม่สำเร็จ ลองใหม่อีกครั้ง");
+}
+
 export const removeCover = (roomId: string) => request(`/api/rooms/${roomId}/cover`, undefined, "DELETE");

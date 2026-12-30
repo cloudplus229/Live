@@ -59,6 +59,22 @@ export function parseChat(input: Record<string, unknown>): string {
   return body;
 }
 
+export const MAX_POST_LENGTH = 500;
+
+/** เก็บการขึ้นบรรทัดใหม่ไว้ แต่เว้นว่างติดกันได้ไม่เกินหนึ่งบรรทัด */
+export function parsePost(value: unknown, hasImage: boolean): string {
+  const body = text(value)
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/[^\P{Cc}\n]+/gu, " ")
+    .replace(/\n\s*\n/g, "\n\n")
+    .trim();
+  if (body.length > MAX_POST_LENGTH) throw new InputError(`โพสต์ต้องยาวไม่เกิน ${MAX_POST_LENGTH} ตัวอักษร`);
+  if (/[\p{L}\p{N}\p{P}\p{S}]/u.test(body)) return body;
+  if (!hasImage) throw new InputError("พิมพ์ข้อความหรือเลือกรูปก่อน");
+  return "";
+}
+
 export function ageOn(birthDate: string, today = new Date()): number {
   const [y, m, d] = birthDate.split("-").map(Number);
   const had = today.getUTCMonth() + 1 > m || (today.getUTCMonth() + 1 === m && today.getUTCDate() >= d);

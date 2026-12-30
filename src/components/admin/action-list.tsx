@@ -23,6 +23,7 @@ function describe({ action, gift, detail }: AdminAction): string {
     case "settings": return detail.newUsersCanHost ? "ให้สมาชิกใหม่ไลฟ์ได้ทันที" : "ให้สมาชิกใหม่ต้องรอสิทธิ์ไลฟ์";
     case "banner_add": return `เพิ่มแบนเนอร์ ${detail.title}`;
     case "banner_delete": return `ลบแบนเนอร์ ${detail.title}`;
+    case "post_delete": return `ลบโพสต์: ${detail.body || "รูปไม่มีข้อความ"}`;
     case "gift_create": return `เพิ่มของขวัญ ${detail.name} ราคา ${number(Number(detail.price))}`;
     case "gift_update":
       return `แก้ของขวัญ ${gift}: ${Object.entries(detail.changes as Record<string, [unknown, unknown]>)

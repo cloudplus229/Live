@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseGift, parseGiftInput, parseRegistration, parseRoom } from "./validate";
+import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseGift, parseGiftInput, parsePost, parseRegistration, parseRoom } from "./validate";
 
 const today = new Date("2026-12-28T00:00:00Z");
 const valid = { username: "mali_01", displayName: " มะลิ ", password: "password1", birthDate: "2000-02-29" };
@@ -57,4 +57,11 @@ test("ลิงก์ของแบนเนอร์เป็นหน้า�
   for (const link of ["/", "/ranking?board=hosts", "https://example.com/a?b=1"]) expect(parseBanner({ title: "ก", link }).link).toBe(link);
   for (const link of ["javascript:alert(1)", "//evil.example", "/\\evil.example", "http://example.com", "ranking", "https://", "/a b"]) expect(() => parseBanner({ title: "ก", link }), link).toThrow(InputError);
   expect(() => parseBanner({ title: " ", link: "" })).toThrow(InputError);
+});
+
+test("โพสต์เก็บการขึ้นบรรทัดใหม่ และต้องมีข้อความหรือรูป", () => {
+  expect(parsePost(" สวัสดี\r\nวันนี้\n\n\n \nฝนตก\u0000\u202e ", false)).toBe("สวัสดี\nวันนี้\n\nฝนตก");
+  expect(parsePost(" \u200b ", true)).toBe("");
+  expect(parsePost(null, true)).toBe("");
+  for (const bad of ["", " \n ", "\u200b", null, "ก".repeat(501)]) expect(() => parsePost(bad, false)).toThrow(InputError);
 });

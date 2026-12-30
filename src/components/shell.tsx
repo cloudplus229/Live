@@ -7,7 +7,7 @@ import { Avatar } from "./room-card";
 const SHOWN = 5;
 
 /** โครงหน้าหลัก: แถบล่างบนโทรศัพท์ แถบข้างบนจอคอม ในห้องไลฟ์ไม่มีแถบล่าง และเนื้อหาเป็น main ของตัวเอง */
-export async function Shell({ user, current, children }: { user: User | null; current: "home" | "me" | "room" | "ranking" | "level" | "search"; children: React.ReactNode }) {
+export async function Shell({ user, current, children }: { user: User | null; current: "home" | "me" | "room" | "ranking" | "level" | "search" | "timeline"; children: React.ReactNode }) {
   const following = user ? await followedLive(user.id) : [];
   const goLive = user ? "/go-live" : "/login?next=/go-live";
   const me = user ? "/me" : "/login?next=/me";
@@ -45,7 +45,7 @@ export async function Shell({ user, current, children }: { user: User | null; cu
       {!room && (
         <nav className="tabbar" aria-label="เมนูหลัก">
           <Link href="/" aria-current={at("home")}><Icon name="home" />หน้าแรก</Link>
-          <Link href="/ranking" aria-current={at("ranking")}><Icon name="trophy" />อันดับ</Link>
+          <Link href="/timeline" aria-current={at("timeline")}><Icon name="posts" />Timeline</Link>
           <Link className="tabbar-live" href={goLive} aria-label="เริ่มไลฟ์"><Icon name="camera" size={28} /></Link>
           <Link href={user ? "/level" : "/login?next=/level"} aria-current={at("level")}><Icon name="medal" />Level</Link>
           <Link href={me} aria-current={at("me")}><Icon name="user" />{user ? "โปรไฟล์" : "เข้าสู่ระบบ"}</Link>
