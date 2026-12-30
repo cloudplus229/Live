@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-export type MediaAction = "publish" | "read";
+/** preview คือผู้ไลฟ์ดูภาพของตัวเอง */
+export type MediaAction = "publish" | "read" | "preview";
 const LIFETIME_SECONDS = 60; // ใช้ตอนเริ่มต่อเท่านั้น ต่อติดแล้วหมดอายุก็ไม่หลุด
 
 export function safeEqual(a: string, b: string): boolean {
@@ -21,4 +22,13 @@ export function verifyMediaToken(token: string, roomId: string, action: MediaAct
   if (!body || !signature || extra !== undefined || !safeEqual(signature, sign(body, secret))) return false;
   const claims = JSON.parse(Buffer.from(body, "base64url").toString()) as { roomId: string; action: string; exp: number };
   return claims.roomId === roomId && claims.action === action && claims.exp * 1000 > now;
+}
+
+/** สตรีมคีย์ของสมาชิกหนึ่งคนสำหรับใส่ใน OBS คำนวณใหม่ได้เสมอ จึงไม่ต้องเก็บตัวคีย์ในฐานข้อมูล */
+export const createStreamKey = (userId: string, version: number, secret: string) => `live_${userId.replaceAll("-", "")}_${sign(`stream-key:${userId}:${version}`, secret)}`;
+
+/** บอกว่าคีย์อ้างว่าเป็นของใคร ต้องเทียบกับ createStreamKey ของคนนั้นก่อนเชื่อ */
+export function streamKeyOwner(key: string): string | null {
+  const id = /^live_([0-9a-f]{32})_/.exec(key)?.[1];
+  return id ? id.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5") : null;
 }
