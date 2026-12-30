@@ -88,7 +88,7 @@ class StageMessage extends StatelessWidget {
     child: Semantics(
       liveRegion: true,
       child: Container(
-        color: const Color(0xB80F0826),
+        color: const Color(0xB8120A26),
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,

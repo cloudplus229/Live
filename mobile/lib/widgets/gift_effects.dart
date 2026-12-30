@@ -10,6 +10,25 @@ const floatTime = Duration(milliseconds: 4000);
 const bigTime = Duration(milliseconds: 4600);
 const _maxFloating = 16;
 
+/// ของขวัญราคาสูงเล่นนานและใหญ่ขึ้น พร้อมพลุและฝนทอง ใช้เกณฑ์เดียวกับเว็บ
+({Duration time, double scale})? _grand(GiftEvent gift) => switch (gift) {
+  GiftEvent(big: false) => null,
+  GiftEvent(price: >= 5000) => (time: const Duration(milliseconds: 8500), scale: 1.25),
+  GiftEvent(price: >= 2000) => (time: const Duration(milliseconds: 6500), scale: 1.12),
+  _ => null,
+};
+
+Duration effectTime(GiftEvent gift) => _grand(gift)?.time ?? (gift.big ? bigTime : floatTime);
+
+/// ฉากเขียนไว้ยาวเท่า [bigTime] ฉากที่ยาวกว่าจึงยืดเฉพาะช่วงกลาง ตอนเข้าและออกเร็วเท่าเดิม คืนเวลาในฉากเดิม
+double sceneTime(double t, double total) {
+  const enter = 1.4, leave = 1.1;
+  final normal = bigTime.inMilliseconds / 1000;
+  if (t <= enter || total <= normal) return t;
+  if (t >= total - leave) return t - total + normal;
+  return enter + (t - enter) / (total - leave - enter) * (normal - leave - enter);
+}
+
 /// เลขสุ่มแบบคงที่ต่อลำดับ จึงไม่กระโดดเมื่อวาดใหม่
 double _scatter(int i, int salt) {
   final n = sin(i * 12.9898 + salt * 78.233) * 43758.5453;
@@ -45,7 +64,10 @@ class GiftEffect extends StatefulWidget {
 }
 
 class _GiftEffectState extends State<GiftEffect> with SingleTickerProviderStateMixin {
-  late final _clock = AnimationController(vsync: this, duration: widget.gift.big ? bigTime : floatTime)..forward();
+  late final _clock = AnimationController(vsync: this, duration: effectTime(widget.gift))..forward();
+
+  late final _grandeur = _grand(widget.gift);
+  double get _scale => _grandeur?.scale ?? 1;
 
   @override
   void dispose() {
@@ -58,22 +80,32 @@ class _GiftEffectState extends State<GiftEffect> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     // คนที่ตั้งเครื่องให้ลดการเคลื่อนไหวเห็นของขวัญนิ่ง ๆ แทน
-    if (MediaQuery.disableAnimationsOf(context)) return Align(alignment: const Alignment(0, -0.4), child: _image(widget.gift.big ? 270 : 96, still: true));
+    if (MediaQuery.disableAnimationsOf(context)) return Align(alignment: const Alignment(0, -0.4), child: _image(widget.gift.big ? 270 * _scale : 96, still: true));
     final heroSize = widget.gift.effect == 'drive' ? 310.0 : 270.0;
-    final hero = widget.gift.big ? _image(heroSize) : null;
+    final hero = widget.gift.big ? _image(heroSize * _scale) : null;
     return LayoutBuilder(
       builder: (context, box) => AnimatedBuilder(
         animation: _clock,
         child: hero,
         builder: (context, child) {
-          final t = _clock.value * _clock.duration!.inMilliseconds / 1000;
+          final total = _clock.duration!.inMilliseconds / 1000;
+          final now = _clock.value * total;
+          final t = widget.gift.big ? sceneTime(now, total) : now;
           final size = box.biggest;
-          return switch (widget.gift.effect) {
+          final scene = switch (widget.gift.effect) {
             'float' => _floating(t, size),
             'drive' => _drive(t, size, child!),
             'launch' => _launch(t, size, child!),
             _ => _spotlight(t, size, child!),
           };
+          if (_grandeur == null) return scene;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              scene,
+              CustomPaint(painter: _Fireworks(now, total)),
+            ],
+          );
         },
       ),
     );
@@ -120,7 +152,7 @@ class _GiftEffectState extends State<GiftEffect> with SingleTickerProviderStateM
       size,
       center: center.translate(0, rise),
       behind: _Spotlight(t, center),
-      heroSize: 270,
+      heroSize: 270 * _scale,
       hero: Opacity(
         opacity: _at(t, [(0, 0), (0.22, 1), (3.87, 1), (4.5, 0)], Curves.linear),
         child: Transform(
@@ -144,8 +176,8 @@ class _GiftEffectState extends State<GiftEffect> with SingleTickerProviderStateM
       t,
       size,
       center: center.translate(sin(t * 48), cos(t * 48)),
-      behind: _Road(t, center, scale),
-      heroSize: 310,
+      behind: _Road(t, center, scale * _scale),
+      heroSize: 310 * _scale,
       hero: Transform.scale(scale: scale, child: image),
     );
   }
@@ -160,8 +192,8 @@ class _GiftEffectState extends State<GiftEffect> with SingleTickerProviderStateM
       t,
       size,
       center: center,
-      behind: _Launch(t, center, scale),
-      heroSize: 270,
+      behind: _Launch(t, center, scale * _scale),
+      heroSize: 270 * _scale,
       hero: Transform.scale(scale: scale, child: image),
     );
   }
@@ -352,6 +384,43 @@ class _Launch extends _Timed {
       final out = Curves.easeOut.transform(p);
       final x = (i.isOdd ? 1 : -1) * (30 + _scatter(i, 25) * 190) * out;
       _puff(canvas, Offset(size.width / 2 + x, size.height * 0.96 - (10 + _scatter(i, 26) * 90) * out), (55 + _scatter(i, 27) * 45) * (0.2 + 1.5 * out), p < 0.15 ? p / 0.15 : 1 - p);
+    }
+  }
+}
+
+/// พลุและฝนทอง ใช้เวลาจริง ไม่ใช่เวลาในฉาก
+class _Fireworks extends _Timed {
+  _Fireworks(super.t, this.total);
+  final double total;
+  static const _colors = [Color(0xFFFFD24A), Color(0xFFFF5C8A), Color(0xFF7FD6FF), Color(0xFFFFF0B8)];
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    for (var i = 0; 0.8 + i * 0.5 < total - 1.6; i++) {
+      final p = _span(t, 0.8 + i * 0.5, 1.4);
+      if (p == null) continue;
+      final center = Offset(size.width * (0.12 + _scatter(i, 30) * 0.76), size.height * (0.07 + _scatter(i, 31) * 0.4));
+      final far = (60 + _scatter(i, 32) * 55) * Curves.easeOutCubic.transform(p);
+      final spark = Paint()
+        ..strokeCap = StrokeCap.round
+        ..strokeWidth = 3 * (1 - p * 0.6)
+        ..color = _colors[i % 4].withValues(alpha: p < 0.5 ? 1 : (1 - p) * 2);
+      for (var k = 0; k < 18; k++) {
+        final ray = Offset.fromDirection(k * pi / 9, k.isEven ? 1 : 0.68);
+        final drop = Offset(0, 34 * p * p);
+        canvas.drawLine(center + ray * far * 0.78 + drop, center + ray * far + drop, spark);
+      }
+    }
+    for (var i = 0; i < 46; i++) {
+      final wait = 0.5 + _scatter(i, 33) * (total - 3.2);
+      final p = _span(t, wait, 2.2 + _scatter(i, 34) * 0.4);
+      if (p == null) continue;
+      canvas.save();
+      canvas.translate(size.width * _scatter(i, 35) + sin(p * 7 + i) * 10, -12 + (size.height + 24) * p);
+      canvas.rotate(p * 4 + i);
+      canvas.scale(1, cos(p * (16 + i % 5)));
+      canvas.drawCircle(Offset.zero, 4 + _scatter(i, 36) * 4, Paint()..color = (i.isEven ? const Color(0xFFFFC93C) : const Color(0xFFFFE9A0)).withValues(alpha: p > 0.85 ? (1 - p) / 0.15 : 1));
+      canvas.restore();
     }
   }
 }

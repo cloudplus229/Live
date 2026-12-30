@@ -101,11 +101,15 @@ class GiftEvent {
       animation = j['animation'],
       effect = j['effect'],
       quantity = _int(j['quantity']),
+      price = _int(j['price']),
       roomDiamonds = _int(j['roomDiamonds']),
       chatId = _int(j['chatId']);
   final String id, sender, name, image, effect;
   final String? animation, avatar;
   final int quantity, roomDiamonds, chatId;
+
+  /// เหรียญต่อชิ้น เป็น 0 เมื่อเว็บรุ่นเก่าไม่ได้ส่งมา
+  final int price;
 
   /// เอฟเฟกต์เต็มจอเล่นทีละชิ้น เพื่อไม่ให้บังกันเอง
   bool get big => effect != 'float';

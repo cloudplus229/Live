@@ -34,6 +34,7 @@ class _GiftSheetState extends State<GiftSheet> {
   Wallet? _wallet;
   String? _chosen;
   int _quantity = 1;
+  final _scroll = ScrollController();
   bool _busy = false;
   String? _error;
 
@@ -44,6 +45,12 @@ class _GiftSheetState extends State<GiftSheet> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -93,6 +100,9 @@ class _GiftSheetState extends State<GiftSheet> {
     final gifts = _gifts;
     final wallet = _wallet;
     final gift = gifts?.where((g) => g.id == _chosen).firstOrNull;
+    final screen = MediaQuery.sizeOf(context).height;
+    // เลื่อนเฉพาะรายการของขวัญ ปุ่มส่งจึงอยู่บนจอเสมอ 300 คือความสูงของส่วนอื่นในแผ่น
+    final listHeight = max(120.0, min(screen * 0.42, screen * 0.8 - 300 - MediaQuery.viewPaddingOf(context).bottom));
     final cost = (gift?.price ?? 0) * _quantity;
     return Sheet(
       title: 'ส่งของขวัญ',
@@ -102,11 +112,22 @@ class _GiftSheetState extends State<GiftSheet> {
             child: Padding(padding: EdgeInsets.all(40), child: CircularProgressIndicator()),
           ),
         if (gifts != null)
-          LayoutBuilder(
-            builder: (_, box) => Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [for (final g in gifts) SizedBox(width: (box.maxWidth - 18) / 4 - 0.01, child: _tile(g))],
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: listHeight),
+            child: Scrollbar(
+              controller: _scroll,
+              thumbVisibility: true,
+              child: SingleChildScrollView(
+                controller: _scroll,
+                padding: const EdgeInsets.only(right: 12),
+                child: LayoutBuilder(
+                  builder: (_, box) => Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [for (final g in gifts) SizedBox(width: (box.maxWidth - 18) / 4 - 0.01, child: _tile(g))],
+                  ),
+                ),
+              ),
             ),
           ),
         if (_error != null) ErrorLine(_error!),
@@ -153,13 +174,17 @@ class _GiftSheetState extends State<GiftSheet> {
           padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
           decoration: BoxDecoration(
             color: chosen ? C.panel : null,
-            border: Border.all(color: chosen ? C.coral : Colors.transparent, width: 2),
+            border: Border.all(color: chosen ? C.coralText : Colors.transparent, width: 2),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
             children: [
               ServerImage(gift.image, size: 60),
-              Text(gift.name, style: const TextStyle(fontSize: 14), textAlign: TextAlign.center),
+              // ชื่อยาวย่อลงแทนการตัดกลางคำ
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(gift.name, style: const TextStyle(fontSize: 14)),
+              ),
               FittedBox(
                 child: Text('${number(gift.price)} เหรียญ', style: const TextStyle(fontSize: 13, color: C.muted)),
               ),

@@ -30,10 +30,10 @@ class RoomFeed extends StatefulWidget {
 
 class _RoomFeedState extends State<RoomFeed> with WidgetsBindingObserver {
   var _messages = <ChatMessage>[];
-  final _banners = ShowQueue<GiftEvent>(atOnce: 3, show: const Duration(milliseconds: 3500), maxWaiting: 200);
+  final _banners = ShowQueue<GiftEvent>(atOnce: 3, show: (_) => const Duration(milliseconds: 3500), maxWaiting: 200);
   // เอฟเฟกต์เป็นของประกอบ คิวจึงสั้น ไม่ให้เล่นค้างนานหลังคนส่งรัว ๆ
-  final _small = ShowQueue<GiftEvent>(atOnce: 3, show: floatTime, maxWaiting: 10);
-  final _big = ShowQueue<GiftEvent>(atOnce: 1, show: bigTime, maxWaiting: 20);
+  final _small = ShowQueue<GiftEvent>(atOnce: 3, show: effectTime, maxWaiting: 10);
+  final _big = ShowQueue<GiftEvent>(atOnce: 1, show: effectTime, maxWaiting: 20);
   StreamSubscription<String>? _events;
   Timer? _retry;
   bool _away = false;
@@ -193,7 +193,7 @@ class _Banner extends StatelessWidget {
     child: Container(
       constraints: const BoxConstraints(minWidth: 210, maxWidth: 320),
       padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
-      decoration: BoxDecoration(color: const Color(0xDB170F33), borderRadius: BorderRadius.circular(28)),
+      decoration: BoxDecoration(color: const Color(0xDB1D1238), borderRadius: BorderRadius.circular(28)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
@@ -355,8 +355,8 @@ class _InputState extends State<_Input> {
           liveRegion: true,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFF261A4D), borderRadius: BorderRadius.circular(16)),
-            child: Text(_error!, style: const TextStyle(color: Color(0xFFFF9E92), fontSize: 14)),
+            decoration: BoxDecoration(color: const Color(0xFF2D1F55), borderRadius: BorderRadius.circular(16)),
+            child: Text(_error!, style: const TextStyle(color: Color(0xFFFFA3AE), fontSize: 14)),
           ),
         ),
       TextField(
@@ -366,7 +366,7 @@ class _InputState extends State<_Input> {
         // ไม่ปิดแป้นพิมพ์หลังส่ง จะได้พิมพ์ต่อได้
         onEditingComplete: _send,
         style: const TextStyle(color: Colors.white),
-        cursorColor: C.mango,
+        cursorColor: C.stageFocus,
         decoration: InputDecoration(
           counterText: '',
           hintText: 'พิมพ์ข้อความ',
@@ -375,7 +375,7 @@ class _InputState extends State<_Input> {
           contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
           border: _border,
           enabledBorder: _border,
-          focusedBorder: _border.copyWith(borderSide: const BorderSide(color: C.mango, width: 2)),
+          focusedBorder: _border.copyWith(borderSide: const BorderSide(color: C.stageFocus, width: 2)),
           suffixIcon: ValueListenableBuilder(
             valueListenable: _text,
             builder: (_, value, _) => IconButton(

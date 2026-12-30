@@ -3,27 +3,30 @@ import 'package:material_ui/material_ui.dart';
 /// ชุดสีเดียวกับเว็บ (src/app/globals.css) ตัวหนังสือบน mango และ coral ใช้ ink เสมอ
 abstract final class C {
   static const ground = Color(0xFFFFFFFF);
-  static const panel = Color(0xFFE8F4FF);
-  static const soft = Color(0xFFCDE7FF);
-  static const line = Color(0xFFD5E3F3);
-  static const edge = Color(0xFF74809F);
-  static const text = Color(0xFF1C1140);
-  static const muted = Color(0xFF535D7B);
-  static const coralText = Color(0xFFCF134C);
-  static const gem = Color(0xFF0A60CC);
+  static const panel = Color(0xFFF5F0FF);
+  static const soft = Color(0xFFE8DEFF);
+  static const line = Color(0xFFE4DAF5);
+  static const edge = Color(0xFF7D7199);
+  static const text = Color(0xFF24124D);
+  static const muted = Color(0xFF5F5480);
+  static const coralText = Color(0xFF6A3FD0);
+  static const gem = Color(0xFF6A3FD0);
   static const danger = Color(0xFFC4122F);
-  static const ink = Color(0xFF1C1140);
-  static const mango = Color(0xFFFFD11A);
-  static const coral = Color(0xFFFF5C86);
-  static const sky = Color(0xFF2FB4FF);
+  static const ink = Color(0xFF24124D);
+  static const mango = Color(0xFFB8A1FF);
+  static const coral = Color(0xFFB8A1FF);
+  static const sky = Color(0xFFD3C4FF);
+
+  static const avatar = Color(0xFFDDD0FF);
 
   // บนวิดีโอ
-  static const stage = Color(0xFF0F0826);
-  static const glass = Color(0xB8170F33);
-  static const control = Color(0xEB453878);
-  static const stageEdge = Color(0xFF9A8FC4);
-  static const stageMuted = Color(0xFFCFC8E6);
-  static const chatName = Color(0xFFFFD88A);
+  static const stage = Color(0xFF120A26);
+  static const glass = Color(0xB81D1238);
+  static const control = Color(0xEB49378A);
+  static const stageEdge = Color(0xFFA294CF);
+  static const stageMuted = Color(0xFFD3C9EE);
+  static const stageFocus = Color(0xFFCBB8FF);
+  static const chatName = Color(0xFFD6C7FF);
 }
 
 final theme = ThemeData(
@@ -79,5 +82,5 @@ final theme = ThemeData(
   ),
 );
 
-/// ปุ่มรอง พื้นสีฟ้าอ่อน
+/// ปุ่มรอง พื้นสีม่วงอ่อน
 final secondaryButton = FilledButton.styleFrom(backgroundColor: C.soft, foregroundColor: C.text);
