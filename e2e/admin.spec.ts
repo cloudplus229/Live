@@ -20,10 +20,10 @@ test("คนที่ไม่ใช่แอดมินเข้าหลั�
   await guest.goto("/admin");
   await expect(guest).toHaveURL(/\/login\?next=/);
   await register(page);
-  for (const path of ["/admin", "/admin/users", "/admin/gifts", "/admin/coins", "/admin/log", `/admin/users/${randomUUID()}`]) expect((await page.goto(path))!.status()).toBe(404);
+  for (const path of ["/admin", "/admin/users", "/admin/gifts", "/admin/coins", "/admin/email", "/admin/log", `/admin/users/${randomUUID()}`]) expect((await page.goto(path))!.status()).toBe(404);
   await page.goto("/me");
   await expect(page.getByRole("link", { name: "เข้าหลังบ้าน" })).toHaveCount(0);
-  for (const path of ["settings", "gifts", "gifts/rose", "gifts/images", `users/${randomUUID()}`, `users/${randomUUID()}/coins`]) {
+  for (const path of ["settings", "mail", "gifts", "gifts/rose", "gifts/images", `users/${randomUUID()}`, `users/${randomUUID()}/coins`]) {
     expect((await page.request.post(`/api/admin/${path}`, { data: {} })).status(), path).toBe(403);
     expect((await guest.request.post(`/api/admin/${path}`, { data: {} })).status(), path).toBe(401);
   }

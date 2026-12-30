@@ -37,6 +37,8 @@ net
         } else if (/^DATA/i.test(part)) {
           reading = true;
           say("354 go");
+        } else if (/^STARTTLS/i.test(part)) {
+          say("502 no tls");
         } else if (/^QUIT/i.test(part)) {
           say("221 bye");
           socket.end();

@@ -35,7 +35,7 @@ export async function expectMoving(page: Page) {
 }
 
 // ต้องมี DATABASE_URL เพราะสิทธิ์แอดมินให้ได้จากเซิร์ฟเวอร์เท่านั้น
-const databaseUrl = process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live";
+export const databaseUrl = process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live";
 
 /** เติมให้คนที่เข้าสู่ระบบอยู่มีเหรียญครบ 1,000 เพราะเหรียญทดลองไม่พอส่งของขวัญชิ้นใหญ่ */
 export async function fund(page: Page): Promise<void> {

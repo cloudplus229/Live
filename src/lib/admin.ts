@@ -4,10 +4,11 @@ import { closeRoom } from "./close-room";
 import { getContact } from "./contact";
 import { query, transaction } from "./db";
 import { env } from "./env";
-import { sendMail } from "./mail";
+import { currentMail, MAIL_KEY, savedMail, sendTestMail } from "./mail";
 import { liveRoomOf } from "./rooms";
+import { decrypt, encrypt } from "./secret";
 import { currentUser, type User } from "./session";
-import { isUuid, type GiftInput } from "./validate";
+import { InputError, isUuid, type GiftInput, type parseMail } from "./validate";
 
 export async function requireAdmin(): Promise<User> {
   const user = await currentUser();
@@ -146,19 +147,51 @@ export async function verifyEmailSetting(): Promise<boolean> {
 /** ต้องส่งอีเมลได้จริงก่อนจึงเปิดได้ ไม่อย่างนั้นจะไม่มีใครสมัครได้ */
 export async function setVerifyEmail(admin: User, on: boolean): Promise<void> {
   if (on) {
-    if (!env.mail) throw new HttpError(409, "ตั้งค่า SMTP ใน .env ก่อน วิธีตั้งอยู่ใน README");
+    const mail = await currentMail();
+    if (!mail) throw new HttpError(409, "ตั้งค่าการส่งอีเมลในหน้าอีเมลก่อน");
     const { email } = await getContact(admin.id);
     if (!email) throw new HttpError(409, "ใส่อีเมลของคุณในหน้าตั้งค่าบัญชีก่อน ระบบจะส่งอีเมลทดสอบไปที่นั่น");
-    try {
-      await sendMail(email, "เปิดการยืนยันอีเมลของ Live แล้ว", "อีเมลนี้ส่งเพื่อทดสอบ ถ้าคุณได้รับ แปลว่าสมาชิกใหม่จะได้รับรหัสยืนยันด้วย");
-    } catch (e) {
-      console.error("ส่งอีเมลทดสอบไม่สำเร็จ:", (e as Error).message);
-      throw new HttpError(502, `ส่งอีเมลทดสอบไม่สำเร็จ จึงยังไม่เปิดให้ ตรวจค่า SMTP แล้วลองใหม่ (${(e as { code?: string }).code ?? "ไม่ทราบสาเหตุ"})`);
-    }
+    await sendTestMail(mail, email);
   }
   await transaction(async (client) => {
     const { rowCount } = await client.query("UPDATE app_settings SET verify_email = $1 WHERE verify_email <> $1", [on]);
     if (rowCount) await logAction(client, { adminId: admin.id, action: "settings", detail: { verifyEmail: on } });
+  });
+}
+
+/** ลองส่งด้วยค่าที่ใช้อยู่ */
+export async function testMail(to: string): Promise<void> {
+  const mail = await currentMail();
+  if (!mail) throw new HttpError(409, "ยังไม่ได้ตั้งค่าการส่งอีเมล");
+  await sendTestMail(mail, to);
+}
+
+/** บันทึกเมื่อส่งอีเมลทดสอบด้วยค่าใหม่ได้แล้วเท่านั้น ค่าที่ผิดจึงไม่ทำให้คนใหม่สมัครไม่ได้ */
+export async function saveMail(admin: User, input: ReturnType<typeof parseMail>, to: string): Promise<void> {
+  const { host, port, username, fromName, fromAddress } = input;
+  let password = input.password;
+  if (username && password === null) {
+    const saved = await savedMail();
+    // ถ้าเปลี่ยนปลายทางแล้วใช้รหัสเดิมได้ ใครก็ส่งรหัสที่ซ่อนไว้ไปที่เครื่องของตัวเองเพื่ออ่านได้
+    if (saved?.host === host && saved.port === port && saved.username === username) password = decrypt(saved.password, MAIL_KEY, env.mediaSecret);
+    if (!password) throw new InputError("ใส่รหัสผ่าน SMTP");
+  }
+  if (!username) password = null;
+  await sendTestMail({ host, port, user: username || undefined, password: password ?? undefined, from: { name: fromName, address: fromAddress } }, to);
+  await transaction(async (client) => {
+    await client.query(
+      `INSERT INTO mail_settings (host, port, username, password, from_name, from_address) VALUES ($1, $2, $3, $4, $5, $6)
+       ON CONFLICT (only_row) DO UPDATE SET host = $1, port = $2, username = $3, password = $4, from_name = $5, from_address = $6, updated_at = now()`,
+      [host, port, username, encrypt(password ?? "", MAIL_KEY, env.mediaSecret), fromName, fromAddress],
+    );
+    await logAction(client, { adminId: admin.id, action: "settings", detail: { mailHost: host } });
+  });
+}
+
+export async function removeMail(admin: User): Promise<void> {
+  await transaction(async (client) => {
+    const { rowCount } = await client.query("DELETE FROM mail_settings");
+    if (rowCount) await logAction(client, { adminId: admin.id, action: "settings", detail: { mailHost: null } });
   });
 }
 

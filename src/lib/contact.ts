@@ -2,7 +2,7 @@ import { createHmac, randomInt, randomUUID } from "node:crypto";
 import { HttpError, limit } from "./api";
 import { isUniqueViolation, query } from "./db";
 import { env } from "./env";
-import { sendMail } from "./mail";
+import { currentMail, sendMail } from "./mail";
 import { safeEqual } from "./token";
 import { InputError, isUuid } from "./validate";
 
@@ -17,9 +17,9 @@ export async function getContact(userId: string): Promise<Contact> {
   return (await query<Contact>('SELECT email, email_verified_at IS NOT NULL AS "emailVerified", phone FROM users WHERE id = $1', [userId]))[0];
 }
 
-/** ถ้าค่า SMTP หายไปหลังเปิดสวิตช์ ถือว่าปิด คนใหม่จึงยังสมัครได้ */
+/** ถ้าส่งอีเมลไม่ได้เพราะไม่มีค่า SMTP ถือว่าปิด คนใหม่จึงยังสมัครได้ */
 export async function mustVerifyEmail(): Promise<boolean> {
-  return !!env.mail && (await query<{ on: boolean }>('SELECT verify_email AS "on" FROM app_settings'))[0].on;
+  return (await query<{ on: boolean }>('SELECT verify_email AS "on" FROM app_settings'))[0].on && !!(await currentMail());
 }
 
 export async function ensureEmailFree(email: string, userId?: string): Promise<void> {
@@ -38,7 +38,9 @@ async function sendCode(email: string, ip: string, userId?: string): Promise<str
   await query("DELETE FROM email_codes WHERE expires_at < now()");
   await query("INSERT INTO email_codes (id, email, user_id, code_hash, expires_at) VALUES ($1, $2, $3, $4, now() + make_interval(mins => $5))", [id, email, userId ?? null, hash(id, code), CODE_MINUTES]);
   try {
-    await sendMail(email, "รหัสยืนยันอีเมลของ Live", `รหัสยืนยันของคุณคือ ${code}\n\nใช้ได้ภายใน ${CODE_MINUTES} นาที อย่าบอกรหัสนี้กับใคร\nถ้าคุณไม่ได้เป็นคนขอ ไม่ต้องทำอะไร`);
+    const mail = await currentMail();
+    if (!mail) throw new Error("ยังไม่ได้ตั้งค่า SMTP");
+    await sendMail(mail, email, "รหัสยืนยันอีเมลของ Live", `รหัสยืนยันของคุณคือ ${code}\n\nใช้ได้ภายใน ${CODE_MINUTES} นาที อย่าบอกรหัสนี้กับใคร\nถ้าคุณไม่ได้เป็นคนขอ ไม่ต้องทำอะไร`);
   } catch (e) {
     console.error("ส่งอีเมลไม่สำเร็จ:", (e as Error).message);
     throw new HttpError(502, "ส่งรหัสไปที่อีเมลนี้ไม่ได้ ตรวจอีเมลแล้วลองใหม่ ถ้ายังไม่ได้ให้ติดต่อผู้ดูแลระบบ");

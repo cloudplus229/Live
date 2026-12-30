@@ -9,6 +9,7 @@ const PAGES = [
   { href: "/admin/gifts", label: "ของขวัญ", icon: "gift" },
   { href: "/admin/banners", label: "แบนเนอร์", icon: "image" },
   { href: "/admin/coins", label: "เหรียญ", icon: "coin" },
+  { href: "/admin/email", label: "อีเมล", icon: "mail" },
   { href: "/admin/log", label: "บันทึก", icon: "log" },
 ] as const;
 

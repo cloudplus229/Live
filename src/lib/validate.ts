@@ -32,6 +32,23 @@ export function parseEmail(value: unknown): string {
   return email;
 }
 
+/** password เป็น null เมื่อต้องการใช้รหัสเดิม */
+export function parseMail(input: Record<string, unknown>) {
+  const { port } = input;
+  const host = text(input.host).toLowerCase();
+  const username = text(input.username);
+  const fromName = text(input.fromName);
+  if (host.length > 253 || !/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$/.test(host)) throw new InputError("ชื่อเซิร์ฟเวอร์ SMTP ไม่ถูกต้อง ตัวอย่าง smtp.gmail.com");
+  if (typeof port !== "number" || !Number.isInteger(port) || port < 1 || port > 65535) throw new InputError("พอร์ตต้องเป็นตัวเลข 1 ถึง 65535");
+  if (username.length > 254 || /\p{Cc}/u.test(username)) throw new InputError("ชื่อผู้ใช้ SMTP ไม่ถูกต้อง");
+  if (fromName.length < 1 || fromName.length > 50 || /\p{Cc}/u.test(fromName)) throw new InputError("ชื่อผู้ส่งต้องยาว 1 ถึง 50 ตัวอักษร");
+  let password = typeof input.password === "string" && input.password !== "" ? input.password : null;
+  if (password && password.length > 500) throw new InputError("รหัสผ่าน SMTP ยาวเกินไป");
+  // Google แสดงรหัสผ่านสำหรับแอปแบบเว้นวรรคทุก 4 ตัว
+  if (password && host === "smtp.gmail.com") password = password.replace(/\s/g, "");
+  return { host, port, username, password, fromName, fromAddress: parseEmail(input.fromAddress) };
+}
+
 /** ช่องที่ไม่ได้ส่งมาเป็น null เพราะแอปรุ่นแรกยังไม่มีสองช่องนี้ แต่ถ้าส่งมาต้องถูกต้อง */
 export const parseContact = (input: Record<string, unknown>) => ({
   email: input.email === undefined ? null : parseEmail(input.email),
