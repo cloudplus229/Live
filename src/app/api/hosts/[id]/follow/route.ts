@@ -1,9 +1,19 @@
 import { HttpError, limit, readJson, respond } from "@/lib/api";
-import { setFollowing } from "@/lib/follows";
+import { isFollowing, setFollowing } from "@/lib/follows";
 import { currentUser } from "@/lib/session";
 import { InputError, isUuid } from "@/lib/validate";
 
-export const POST = (request: Request, { params }: { params: Promise<{ id: string }> }) =>
+type Context = { params: Promise<{ id: string }> };
+
+export const GET = (_: Request, { params }: Context) =>
+  respond(async () => {
+    const user = await currentUser();
+    const { id } = await params;
+    if (!isUuid(id)) throw new InputError("ข้อมูลไม่ถูกต้อง");
+    return { following: !!user && (await isFollowing(user.id, id)) };
+  });
+
+export const POST = (request: Request, { params }: Context) =>
   respond(async () => {
     const user = await currentUser();
     if (!user) throw new HttpError(401, "เข้าสู่ระบบก่อน");
