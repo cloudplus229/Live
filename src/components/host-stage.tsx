@@ -6,7 +6,7 @@ import { removeCover, sendCover, snapshot } from "@/lib/cover";
 import type { Room } from "@/lib/rooms";
 import type { Supporter } from "@/lib/wallet";
 import { CATEGORIES } from "@/lib/validate";
-import { keepWatching, onLost, publish, type Connection } from "@/lib/webrtc";
+import { findVideoProblem, keepWatching, onLost, publish, type Connection, type PublishOptions, type VideoProblem } from "@/lib/webrtc";
 import { Audience } from "./audience";
 import { CoverPicker, type Cover } from "./cover-picker";
 import { Icon } from "./icons";
@@ -29,6 +29,14 @@ function cameraError(e: unknown): string {
 }
 
 const videoFor = (facing: Facing): MediaTrackConstraints => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
+
+/** บอกผู้ไลฟ์เมื่อลองทางสำรองแล้วภาพยังไม่ไป ไม่อย่างนั้นจะเห็นภาพตัวเองปกติทั้งที่ผู้ชมได้ยินแต่เสียง */
+const VIDEO_PROBLEMS: Record<VideoProblem, string> = {
+  camera: "กล้องไม่ส่งภาพ ผู้ชมได้ยินแต่เสียง ปิดแอปอื่นที่ใช้กล้องแล้วโหลดหน้านี้ใหม่",
+  encoder: "เบราว์เซอร์แปลงภาพไม่ได้ ผู้ชมได้ยินแต่เสียง ลองปิดแท็บอื่นหรือใช้ Chrome รุ่นล่าสุด",
+  network: "เครือข่ายนี้ปิดกั้นภาพ ผู้ชมได้ยินแต่เสียง ลองเปลี่ยนเน็ตหรือปิด VPN",
+};
+const VIDEO_TRIES = 3;
 
 const COVER_EVERY_MS = 20_000;
 const OBS_EVERY_MS = 2000;
@@ -60,6 +68,9 @@ export function HostStage({ resume }: { resume: Resume }) {
   const [listing, setListing] = useState(false);
   const [giftCount, setGiftCount] = useState(0);
   const [error, setError] = useState("");
+  const [videoProblem, setVideoProblem] = useState<VideoProblem | null>(null);
+  // ทางสำรองที่ใช้ได้กับเครื่องและเครือข่ายนี้ จำไว้ใช้เมื่อต้องต่อสัญญาณใหม่
+  const publishOptions = useRef<PublishOptions>({});
   const [room, setRoom] = useState<Room | null>(resumeObs ? resume.room : null);
   const [supporters, setSupporters] = useState<Supporter[]>([]);
   const [now, setNow] = useState(() => Date.now());
@@ -230,23 +241,56 @@ export function HostStage({ resume }: { resume: Resume }) {
     setPhase("ended");
   }
 
-  async function connect(id: string, signal: AbortSignal) {
+  async function connect(id: string, signal: AbortSignal, tries = 0) {
     const access = await request<{ url: string; token: string }>(`/api/rooms/${id}/start`, {});
-    const link = await publish(access.url, access.token, media.current!, signal);
+    const link = await publish(access.url, access.token, media.current!, signal, publishOptions.current);
     connection.current = link;
-    link.peer.addEventListener("connectionstatechange", () => connection.current === link && setConnected(link.peer.connectionState === "connected"));
-    onLost(link.peer, () => {
+    let checked = false;
+    const update = () => {
+      if (connection.current !== link) return;
+      const up = link.peer.connectionState === "connected";
+      setConnected(up);
+      if (up && !checked) {
+        checked = true;
+        void checkVideo(id, signal, link, tries);
+      }
+    };
+    link.peer.addEventListener("connectionstatechange", update);
+    update();
+    onLost(link.peer, (wasConnected) => {
       if (signal.aborted || connection.current !== link) return;
+      // ต่อผ่าน UDP ไม่สำเร็จให้ลอง TCP แล้วสลับกันไปจนกว่าจะได้
+      if (!wasConnected) publishOptions.current = { ...publishOptions.current, tcp: !publishOptions.current.tcp };
       link.close();
       setConnected(false);
-      void reconnect(id, signal);
+      void reconnect(id, signal, tries);
     });
   }
 
-  async function reconnect(id: string, signal: AbortSignal) {
+  /** ต่อสำเร็จแล้วแต่เซิร์ฟเวอร์อาจได้แค่เสียง ถ้าเป็นอย่างนั้นให้เปลี่ยนวิธีส่งแล้วต่อใหม่เอง */
+  async function checkVideo(id: string, signal: AbortSignal, link: Connection, tries: number) {
+    const problem = await findVideoProblem(link.peer, signal);
+    if (signal.aborted || connection.current !== link || link.peer.connectionState !== "connected") return;
+    if (!problem) return setVideoProblem(null);
+    console.warn(`ภาพไปไม่ถึงเซิร์ฟเวอร์ (${problem}) ครั้งที่ ${tries + 1}`);
+    if (tries + 1 >= VIDEO_TRIES) return setVideoProblem(problem);
+    if (problem === "network") publishOptions.current = { ...publishOptions.current, tcp: true };
+    if (problem === "encoder") publishOptions.current = { ...publishOptions.current, otherCodec: true };
+    if (problem === "camera") {
+      const used = await swapCamera(facing);
+      if (used) setFacing(used);
+    }
+    if (signal.aborted || connection.current !== link) return;
+    connection.current = null;
+    link.close();
+    setConnected(false);
+    await reconnect(id, signal, tries + 1);
+  }
+
+  async function reconnect(id: string, signal: AbortSignal, tries = 0) {
     while (!signal.aborted) {
       try {
-        return await connect(id, signal);
+        return await connect(id, signal, tries);
       } catch (e) {
         if (signal.aborted) return;
         // ห้องถูกปิดหรือหมดสิทธิ์แล้ว ต่อใหม่ไปก็ไม่สำเร็จ
@@ -331,10 +375,10 @@ export function HostStage({ resume }: { resume: Resume }) {
     (kind === "audio" ? setMic : setCamera)(on);
   }
 
-  async function flip() {
-    const next: Facing = facing === "user" ? "environment" : "user";
+  /** เปิดกล้องใหม่ คืนกล้องที่ได้จริง หรือ null เมื่อเปิดไม่ได้เลย */
+  async function swapCamera(next: Facing): Promise<Facing | null> {
     const old = media.current?.getVideoTracks()[0];
-    if (!old) return;
+    if (!old) return null;
     // มือถือหลายรุ่นเปิดสองกล้องพร้อมกันไม่ได้ จึงต้องปิดตัวเดิมก่อน
     old.stop();
     let used = next;
@@ -342,13 +386,24 @@ export function HostStage({ resume }: { resume: Resume }) {
       (await navigator.mediaDevices.getUserMedia({ video: videoFor(next) }).catch(() => null)) ??
       (await navigator.mediaDevices.getUserMedia({ video: videoFor((used = facing)) }).catch(() => null));
     const track = fresh?.getVideoTracks()[0];
-    if (!track) return setError("สลับกล้องไม่ได้ ลองใหม่อีกครั้ง");
-    track.enabled = camera;
-    const stream = new MediaStream([track, ...media.current!.getAudioTracks()]);
+    if (!track) return null;
+    if (!media.current) {
+      // ออกจากหน้านี้ไปแล้วระหว่างรอกล้อง
+      track.stop();
+      return null;
+    }
+    track.enabled = old.enabled;
+    const stream = new MediaStream([track, ...media.current.getAudioTracks()]);
     media.current = stream;
     if (video.current) video.current.srcObject = stream;
     await connection.current?.peer.getSenders().find((s) => s.track?.kind === "video" || s.track === old)?.replaceTrack(track);
-    setFacing(used);
+    return used;
+  }
+
+  async function flip() {
+    const used = await swapCamera(facing === "user" ? "environment" : "user");
+    if (used) setFacing(used);
+    else setError("สลับกล้องไม่ได้ ลองใหม่อีกครั้ง");
   }
 
   if (phase === "ended") {
@@ -412,7 +467,7 @@ export function HostStage({ resume }: { resume: Resume }) {
           <button className="pill under-top" onClick={() => setListing(true)}><Icon name="gift" size={18} /><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span><span>ดูของขวัญ</span></button>
           {desktop && <Audience room={room!} />}
           <RoomFeed roomId={room!.id} canChat panel={desktop} onGift={(gift) => { setGiftCount((n) => n + 1); setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) }); }}>
-            {error && <p role="alert">{error}</p>}
+            {(error || videoProblem) && <p role="alert">{error || VIDEO_PROBLEMS[videoProblem!]}</p>}
             {!obs && <div className="controls">
               <button aria-pressed={mic} onClick={() => toggle("audio")}>{mic ? "ปิดไมค์" : "เปิดไมค์"}</button>
               <button aria-pressed={camera} onClick={() => toggle("video")}>{camera ? "ปิดกล้อง" : "เปิดกล้อง"}</button>

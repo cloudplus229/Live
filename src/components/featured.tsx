@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Room } from "@/lib/rooms";
 import { keepWatching } from "@/lib/webrtc";
 import { Icon } from "./icons";
-import { coverUrl } from "./room-card";
+import { coverUrl, initial } from "./room-card";
 import { useDesktop } from "./use-desktop";
 
 /** ไลฟ์เด่นบนจอคอม เล่นภาพจริงแบบไม่มีเสียง บนโทรศัพท์จะไม่ต่อวิดีโอเลย */
@@ -18,7 +18,8 @@ export function Featured({ rooms }: { rooms: Room[] }) {
   // ห้องที่เลือกอาจจบไปแล้วหลังรายการอัปเดต
   const index = Math.max(0, rooms.findIndex((r) => r.id === chosen));
   const room = rooms[index];
-  const cover = coverUrl(room);
+  const cover = coverUrl(room) ?? room.hostAvatar;
+  const [soundOnly, setSoundOnly] = useState(false);
 
   // จำห้องที่กำลังแสดงไว้ เพื่อไม่ให้สลับเองเมื่ออันดับเปลี่ยน
   useEffect(() => setChosen(room.id), [room.id]);
@@ -44,6 +45,7 @@ export function Featured({ rooms }: { rooms: Room[] }) {
           element.srcObject = stream;
           void element.play().catch(() => {});
         },
+        hasVideo: (has) => setSoundOnly(!has),
         retry: () => setPlaying(false),
       });
     }, 400);
@@ -53,6 +55,7 @@ export function Featured({ rooms }: { rooms: Room[] }) {
       control.abort();
       element.srcObject = null;
       setPlaying(false);
+      setSoundOnly(false);
     };
   }, [room.id, active]);
 
@@ -60,7 +63,9 @@ export function Featured({ rooms }: { rooms: Room[] }) {
     <section className="featured" aria-label="ไลฟ์เด่น">
       {cover && <img className="featured-back" src={cover} alt="" loading="lazy" />}
       {cover && !playing && <img className="featured-main" src={cover} alt="" loading="lazy" />}
-      <video ref={video} className="featured-main" autoPlay playsInline muted onPlaying={() => setPlaying(true)} aria-label={`ตัวอย่างไลฟ์ของ ${room.hostName}`} />
+      {!cover && !playing && <span className="featured-main no-cover" aria-hidden="true">{initial(room.hostName)}</span>}
+      {/* ไลฟ์ที่มีแต่เสียงก็ถือว่าเล่นอยู่ แต่วาดเป็นกล่องดำ จึงแสดงวิดีโอเมื่อมีขนาดภาพแล้วเท่านั้น */}
+      <video ref={video} className="featured-main" style={{ opacity: playing ? 1 : 0 }} autoPlay playsInline muted onPlaying={(e) => setPlaying(e.currentTarget.videoWidth > 0)} onResize={(e) => setPlaying(e.currentTarget.videoWidth > 0)} aria-label={`ตัวอย่างไลฟ์ของ ${room.hostName}`} />
       <Link className="featured-link" href={`/room/${room.id}`} aria-label={`เข้าดู ${room.title}`}>
         <span className="card-top">
           <span className="live-badge">LIVE</span>
@@ -69,6 +74,7 @@ export function Featured({ rooms }: { rooms: Room[] }) {
         <span className="featured-text">
           <strong>{room.hostName}</strong>
           <span>{room.title}</span>
+          {soundOnly && <span role="status">ตอนนี้มีแต่เสียง</span>}
         </span>
       </Link>
       {rooms.length > 1 && (
