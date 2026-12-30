@@ -11,6 +11,8 @@ const paths = {
   share: <path d="M13 5l7 6.500-7 6.500v-4c-5 0-8 1.500-10 4.500 .6-5.500 4-9 10-9.500z" />,
   back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   next: <path d="M9 6l6 6-6 6" />,
+  copy: <><rect x="9" y="9" width="11" height="11" rx="2.500" /><path d="M5 15H4V4h11v1" /></>,
+  check: <path d="M5 12.500l4.500 4.500L19 7.500" />,
   edit: <path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19z" />,
   chart: <path d="M4 20h16M7 16v-5M12 16V5M17 16V9" />,
   log: <path d="M6 3.500h12v17H6zM9.500 8.500h5M9.500 12h5M9.500 15.500h3" />,

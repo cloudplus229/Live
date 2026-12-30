@@ -30,6 +30,22 @@ test("โปรไฟล์บนโทรศัพท์ เปลี่ยน�
   await expect(page).toHaveURL(/\/login/);
 });
 
+test("คัดลอกชื่อผู้ใช้จากโปรไฟล์ได้ทั้งโทรศัพท์และคอม", async ({ page, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await register(page);
+  for (const size of [{ width: 390, height: 844 }, { width: 1440, height: 900 }]) {
+    await page.setViewportSize(size);
+    await page.goto("/me");
+    const shown = page.getByText(/^@u/);
+    await expect(shown).toBeVisible();
+    await page.evaluate(() => navigator.clipboard.writeText(""));
+    await page.getByRole("button", { name: "คัดลอกชื่อผู้ใช้" }).click();
+    await expect(page.getByRole("status")).toHaveText("คัดลอกชื่อผู้ใช้แล้ว");
+    expect(`@${await page.evaluate(() => navigator.clipboard.readText())}`).toBe(await shown.innerText());
+    await expect(page.getByRole("status")).toBeEmpty();
+  }
+});
+
 test("เปลี่ยนชื่อโดยไม่มีสิทธิ์หรือชื่อผิดไม่ได้ และแอดมินเข้าหลังบ้านจากตั้งค่าได้", async ({ browser }) => {
   const guest = await newPage(browser);
   expect((await guest.request.post("/api/me", { data: { displayName: "x" } })).status()).toBe(401);
