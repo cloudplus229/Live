@@ -9,6 +9,7 @@ import '../state.dart';
 import '../theme.dart';
 import 'common.dart';
 import 'gift_effects.dart';
+import 'icons.dart';
 import 'queue.dart';
 
 /// ทุกอย่างที่เกิดสดในห้อง คือแชต ป้ายของขวัญ และเอฟเฟกต์ ใช้สายเชื่อมต่อเดียวกัน
@@ -171,7 +172,7 @@ class _RoomFeedState extends State<RoomFeed> with WidgetsBindingObserver {
       backgroundColor: C.glass,
       foregroundColor: Colors.white,
       side: const BorderSide(color: C.stageEdge),
-      textStyle: const TextStyle(fontFamily: 'Anuphan', fontSize: 16),
+      textStyle: const TextStyle(fontFamily: 'Anuphan', letterSpacing: 0, fontSize: 16),
     ),
     child: const Text('เข้าสู่ระบบเพื่อแชต'),
   );
@@ -258,14 +259,6 @@ class _Log extends StatelessWidget {
     child: Text.rich(
       TextSpan(
         children: [
-          if (m.avatar case final avatar?)
-            WidgetSpan(
-              alignment: PlaceholderAlignment.middle,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 6),
-                child: Avatar(m.name, image: avatar, size: 24),
-              ),
-            ),
           if (m.host)
             WidgetSpan(
               alignment: PlaceholderAlignment.middle,
@@ -378,13 +371,13 @@ class _InputState extends State<_Input> {
           focusedBorder: _border.copyWith(borderSide: const BorderSide(color: C.stageFocus, width: 2)),
           suffixIcon: ValueListenableBuilder(
             valueListenable: _text,
-            builder: (_, value, _) => IconButton(
-              tooltip: 'ส่งข้อความ',
-              onPressed: _busy || value.text.trim().isEmpty ? null : _send,
-              icon: const Icon(Icons.arrow_upward_rounded),
-              color: C.mango,
-              disabledColor: C.stageMuted,
-            ),
+            builder: (_, value, _) {
+              final ready = !_busy && value.text.trim().isNotEmpty;
+              return Padding(
+                padding: const EdgeInsets.only(right: 3),
+                child: RoundButton(Glyph.send, label: 'ส่งข้อความ', color: ready ? C.mango : Colors.transparent, iconColor: ready ? C.ink : Colors.white, onPressed: ready ? _send : null),
+              );
+            },
           ),
         ),
       ),

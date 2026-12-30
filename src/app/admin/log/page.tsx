@@ -1,5 +1,6 @@
-import { ActionList, beforeFrom } from "@/components/admin/action-list";
+import { ActionList } from "@/components/admin/action-list";
 import { listActions } from "@/lib/admin";
+import { beforeFrom } from "@/lib/validate";
 
 export default async function Log({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   const actions = await listActions({ before: beforeFrom((await searchParams).before) });

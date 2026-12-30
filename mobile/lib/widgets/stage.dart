@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../theme.dart';
 import 'common.dart';
+import 'icons.dart';
 
 /// โครงหน้าวิดีโอเต็มจอ แป้นพิมพ์ทับวิดีโอโดยไม่บีบภาพ
 class Stage extends StatelessWidget {
@@ -48,7 +49,7 @@ class StageTop extends StatelessWidget {
   Widget build(BuildContext context) => Positioned(
     left: 12,
     right: 12,
-    top: MediaQuery.viewPaddingOf(context).top + 10,
+    top: MediaQuery.viewPaddingOf(context).top + 14,
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       spacing: 8,
@@ -70,7 +71,7 @@ class ViewerCount extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       spacing: 6,
       children: [
-        const Icon(Icons.visibility_outlined),
+        const GlyphIcon(Glyph.eye, size: 17),
         Text(number(viewers), semanticsLabel: 'ผู้ชม ${number(viewers)} คน'),
       ],
     ),

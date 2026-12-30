@@ -51,6 +51,3 @@ export function ActionList({ actions, path }: { actions: AdminAction[]; path: st
     </>
   );
 }
-
-/** เลขรายการจากที่อยู่หน้าเว็บ ค่าที่ไม่ใช่ตัวเลขถือว่าไม่ได้ระบุ */
-export const beforeFrom = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : undefined);

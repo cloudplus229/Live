@@ -15,3 +15,12 @@ export async function coinsSent(userId: string): Promise<number> {
 }
 
 export const getLevel = async (userId: string) => levelFor(await coinsSent(userId));
+
+const AHEAD = 5;
+
+/** ข้อมูลของหน้า Level steps คือเหรียญสะสมขั้นต่ำของระดับนี้และอีก 5 ระดับถัดไป */
+export async function levelProgress(userId: string): Promise<{ level: number; coinsSent: number; levelSteps: number[] }> {
+  const coins = await coinsSent(userId);
+  const level = levelFor(coins);
+  return { level, coinsSent: coins, levelSteps: Array.from({ length: AHEAD + 1 }, (_, i) => coinsFor(level + i)) };
+}

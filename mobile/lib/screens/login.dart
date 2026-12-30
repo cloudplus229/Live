@@ -8,13 +8,17 @@ import '../theme.dart';
 import '../widgets/common.dart';
 import '../widgets/contact_form.dart';
 import '../widgets/email_code.dart';
+import '../widgets/login_scene.dart';
 
 /// คืน true เมื่อเข้าสู่ระบบแล้ว
-Future<bool> requireLogin(BuildContext context) async =>
-    app.me != null || (await Navigator.of(context).push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => const LoginScreen())) ?? false);
+Future<bool> requireLogin(BuildContext context, {String purpose = 'แล้วไปดูว่าคนที่ติดตามกำลังไลฟ์อะไรอยู่'}) async =>
+    app.me != null || (await Navigator.of(context).push<bool>(MaterialPageRoute(fullscreenDialog: true, builder: (_) => LoginScreen(purpose: purpose))) ?? false);
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, required this.purpose});
+
+  /// บอกว่าเข้าสู่ระบบแล้วจะได้ไปทำอะไรต่อ
+  final String purpose;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -78,60 +82,56 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final top = MediaQuery.viewPaddingOf(context).top;
-    return Scaffold(
-      backgroundColor: C.coral,
-      body: Column(
-        children: [
-          SizedBox(
-            height: (_creating ? 90 : 180) + top,
-            child: Stack(
-              children: [
-                if (!_creating) const Positioned(left: 36, bottom: -34, child: Icon(Icons.videocam_rounded, size: 190, color: C.ink)),
-                Positioned(
-                  left: 20,
-                  top: top + 16,
-                  child: const Row(
-                    spacing: 10,
-                    children: [
-                      Icon(Icons.videocam_rounded, size: 30, color: C.ink),
-                      Text(
-                        'Live',
-                        style: TextStyle(fontSize: 26, height: 1.3, fontWeight: FontWeight.w700, color: C.ink),
-                      ),
-                    ],
-                  ),
-                ),
-                Positioned(
-                  right: 14,
-                  top: top + 14,
-                  child: RoundButton(Icons.close_rounded, label: 'ปิด', color: C.ground, iconColor: C.ink, onPressed: () => Navigator.pop(context, false)),
-                ),
-              ],
+    final base = Theme.of(context);
+    OutlineInputBorder border(Color color, [double width = 1]) => OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide(color: color, width: width),
+    );
+    // ช่องกรอกในหน้านี้สูงและเข้มกว่าหน้าอื่นเหมือนเว็บ
+    final theme = base.copyWith(
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        fillColor: C.panel,
+        labelStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600, color: C.text),
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+        focusedBorder: border(C.gem, 2),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 54),
+          textStyle: const TextStyle(fontFamily: 'Anuphan', letterSpacing: 0, fontSize: 17, fontWeight: FontWeight.w700),
+        ).merge(base.filledButtonTheme.style),
+      ),
+    );
+    return Theme(
+      data: theme,
+      child: Scaffold(
+        backgroundColor: C.coral,
+        body: CustomScrollView(
+          physics: const ClampingScrollPhysics(),
+          slivers: [
+            SliverToBoxAdapter(
+              child: LoginScene(small: _creating || MediaQuery.sizeOf(context).height <= 700, onClose: () => Navigator.pop(context, false)),
             ),
-          ),
-          Expanded(
-            child: Container(
-              width: double.infinity,
-              clipBehavior: Clip.antiAlias,
-              decoration: const BoxDecoration(
-                color: C.ground,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
-              ),
-              child: SingleChildScrollView(
-                padding: EdgeInsets.fromLTRB(20, 28, 20, 24 + MediaQuery.viewPaddingOf(context).bottom),
+            SliverFillRemaining(
+              hasScrollBody: false,
+              child: Container(
+                padding: EdgeInsets.fromLTRB(20, 28, 20, 20 + MediaQuery.viewPaddingOf(context).bottom),
+                decoration: const BoxDecoration(
+                  color: C.ground,
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+                ),
                 child: ListenableBuilder(listenable: _step, builder: (context, _) => _step.waiting ? _verify(context) : _fields(context)),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
   Widget _verify(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
-    spacing: 16,
+    spacing: 22,
     children: [
       Text('ยืนยันอีเมล', style: Theme.of(context).textTheme.headlineMedium),
       EmailCode(_step, action: 'ยืนยันและสมัคร', onDone: _finish),
@@ -145,67 +145,112 @@ class _LoginScreenState extends State<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         spacing: 16,
         children: [
-          Text(_creating ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ', style: Theme.of(context).textTheme.headlineMedium),
-          TextFormField(
-            controller: _username,
-            autocorrect: false,
-            enableSuggestions: false,
-            maxLength: 20,
-            autofillHints: const [AutofillHints.username],
-            textInputAction: TextInputAction.next,
-            decoration: InputDecoration(counterText: '', labelText: 'ชื่อผู้ใช้', helperText: _creating ? 'อังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว' : null),
-            validator: (v) => RegExp(r'^[a-zA-Z0-9_]{3,20}$').hasMatch(v!.trim()) ? null : 'ชื่อผู้ใช้ต้องเป็นอังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว',
+          Padding(
+            padding: const EdgeInsets.only(bottom: 6),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(_creating ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ', style: Theme.of(context).textTheme.headlineMedium),
+                Text(_creating ? 'สมัครฟรี รับ $trialCoins เหรียญทดลองไว้ส่งของขวัญ' : widget.purpose, style: const TextStyle(color: C.muted)),
+              ],
+            ),
+          ),
+          Field(
+            'ชื่อผู้ใช้',
+            hint: _creating ? 'อังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว' : null,
+            child: TextFormField(
+              controller: _username,
+              autocorrect: false,
+              enableSuggestions: false,
+              maxLength: 20,
+              autofillHints: const [AutofillHints.username],
+              textInputAction: TextInputAction.next,
+              decoration: const InputDecoration(counterText: ''),
+              validator: (v) => RegExp(r'^[a-zA-Z0-9_]{3,20}$').hasMatch(v!.trim()) ? null : 'ชื่อผู้ใช้ต้องเป็นอังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว',
+            ),
           ),
           if (_creating)
-            TextFormField(
-              controller: _displayName,
-              maxLength: maxNameLength,
-              textInputAction: TextInputAction.next,
-              decoration: const InputDecoration(counterText: '', labelText: 'ชื่อที่แสดง'),
-              validator: (v) => v!.trim().isEmpty ? 'ใส่ชื่อที่แสดง' : null,
-            ),
-          TextFormField(
-            controller: _password,
-            obscureText: !_shown,
-            autocorrect: false,
-            enableSuggestions: false,
-            autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
-            textInputAction: _creating ? TextInputAction.next : TextInputAction.done,
-            onFieldSubmitted: _creating ? null : (_) => _submit(),
-            decoration: InputDecoration(
-              labelText: 'รหัสผ่าน',
-              helperText: _creating ? 'อย่างน้อย 8 ตัวอักษร' : null,
-              suffixIcon: IconButton(
-                tooltip: _shown ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน',
-                icon: Icon(_shown ? Icons.visibility_off_outlined : Icons.visibility_outlined),
-                onPressed: () => setState(() => _shown = !_shown),
+            Field(
+              'ชื่อที่แสดง',
+              child: TextFormField(
+                controller: _displayName,
+                maxLength: maxNameLength,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(counterText: ''),
+                validator: (v) => v!.trim().isEmpty ? 'ใส่ชื่อที่แสดง' : null,
               ),
             ),
-            validator: (v) => v!.isEmpty || (_creating && v.length < 8) ? (_creating ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร' : 'ใส่รหัสผ่าน') : null,
-          ),
-          if (_creating) ...[EmailField(_email), PhoneField(_phone)],
-          if (_creating)
-            TextFormField(
-              controller: _birth,
-              readOnly: true,
-              onTap: _pickBirth,
-              decoration: const InputDecoration(labelText: 'วันเกิด', helperText: 'ต้องอายุ 18 ปีขึ้นไปจึงจะไลฟ์และส่งของขวัญได้', suffixIcon: Icon(Icons.calendar_today_rounded)),
-              validator: (v) => v!.isEmpty ? 'เลือกวันเกิด' : null,
+          Field('รหัสผ่าน', hint: _creating ? 'อย่างน้อย 8 ตัวอักษร' : null, child: _passwordField()),
+          if (_creating) ...[
+            EmailField(_email),
+            PhoneField(_phone, hint: 'อีเมลและเบอร์โทรเห็นเฉพาะคุณและผู้ดูแลระบบ'),
+            Field(
+              'วันเกิด',
+              hint: 'ต้องอายุ 18 ปีขึ้นไปจึงจะไลฟ์และส่งของขวัญได้',
+              child: TextFormField(controller: _birth, readOnly: true, onTap: _pickBirth, validator: (v) => v!.isEmpty ? 'เลือกวันเกิด' : null),
             ),
-          if (_step.error != null) ErrorLine(_step.error!),
+          ],
+          if (_step.error != null)
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              decoration: BoxDecoration(color: const Color(0xFFFFE3E8), borderRadius: BorderRadius.circular(12)),
+              child: Semantics(
+                liveRegion: true,
+                child: Text(_step.error!, style: const TextStyle(color: C.danger)),
+              ),
+            ),
           FilledButton(onPressed: _step.busy ? null : _submit, child: Text(_step.busy ? 'รอสักครู่' : (_creating ? 'สมัครสมาชิก' : 'เข้าสู่ระบบ'))),
           TextButton(
-            onPressed: _step.busy
-                ? null
-                : () => setState(() {
-                    _creating = !_creating;
-                    _shown = false;
-                    _step.back();
-                  }),
-            child: Text(_creating ? 'มีบัญชีแล้ว เข้าสู่ระบบ' : 'ยังไม่มีบัญชี สมัครสมาชิก'),
+            style: TextButton.styleFrom(
+              foregroundColor: C.muted,
+              textStyle: const TextStyle(fontFamily: 'Anuphan', letterSpacing: 0, fontSize: 16),
+            ),
+            onPressed: _step.busy ? null : _switchMode,
+            child: Text.rich(
+              TextSpan(
+                children: [
+                  TextSpan(text: _creating ? 'มีบัญชีแล้ว ' : 'ยังไม่มีบัญชี '),
+                  TextSpan(
+                    text: _creating ? 'เข้าสู่ระบบ' : 'สมัครสมาชิก',
+                    style: const TextStyle(color: C.coralText, fontWeight: FontWeight.w700),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
     ),
+  );
+
+  void _switchMode() => setState(() {
+    _creating = !_creating;
+    _shown = false;
+    _step.back();
+  });
+
+  Widget _passwordField() => TextFormField(
+    controller: _password,
+    obscureText: !_shown,
+    autocorrect: false,
+    enableSuggestions: false,
+    autofillHints: [_creating ? AutofillHints.newPassword : AutofillHints.password],
+    textInputAction: _creating ? TextInputAction.next : TextInputAction.done,
+    onFieldSubmitted: _creating ? null : (_) => _submit(),
+    decoration: InputDecoration(
+      suffixIcon: Padding(
+        padding: const EdgeInsets.only(right: 5),
+        child: TextButton(
+          style: TextButton.styleFrom(
+            foregroundColor: C.muted,
+            minimumSize: const Size(60, 44),
+            textStyle: const TextStyle(fontFamily: 'Anuphan', letterSpacing: 0, fontSize: 15, fontWeight: FontWeight.w600),
+          ),
+          onPressed: () => setState(() => _shown = !_shown),
+          child: Text(_shown ? 'ซ่อน' : 'แสดง', semanticsLabel: _shown ? 'ซ่อนรหัสผ่าน' : 'แสดงรหัสผ่าน'),
+        ),
+      ),
+    ),
+    validator: (v) => v!.isEmpty || (_creating && v.length < 8) ? (_creating ? 'รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร' : 'ใส่รหัสผ่าน') : null,
   );
 }

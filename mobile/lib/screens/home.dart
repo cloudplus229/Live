@@ -4,15 +4,22 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api.dart';
 import '../models.dart';
+import '../navigation.dart';
 import '../state.dart';
 import '../theme.dart';
+import '../widgets/carousel.dart';
 import '../widgets/common.dart';
-import 'host.dart';
+import '../widgets/icons.dart';
+import '../widgets/room_card.dart';
+import '../widgets/tab_bar.dart';
+import 'level.dart';
 import 'login.dart';
 import 'profile.dart';
+import 'search.dart';
+import 'timeline.dart';
 import 'watch.dart';
 
-/// โครงหลัก แถบล่างมีหน้าแรก ปุ่มเริ่มไลฟ์ และโปรไฟล์
+/// โครงหลัก แต่ละแท็บสร้างเมื่อเปิดครั้งแรก แล้วคงอยู่เพื่อไม่ให้ตำแหน่งที่เลื่อนไว้หาย
 class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
@@ -21,91 +28,58 @@ class MainScreen extends StatefulWidget {
 }
 
 class _MainScreenState extends State<MainScreen> {
-  bool _profile = false;
+  final _opened = {MainTab.home};
 
-  Future<void> _openProfile() async {
-    if (await requireLogin(context) && mounted) {
-      setState(() => _profile = true);
-      unawaited(app.refresh());
-    }
-  }
-
-  Future<void> _goLive() async {
-    if (!await requireLogin(context) || !mounted) return;
-    await Navigator.push(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const HostScreen()));
-    unawaited(app.refresh());
+  @override
+  void initState() {
+    super.initState();
+    // เปลี่ยนเว็บที่ต่ออยู่แล้วเริ่มที่หน้าแรกเสมอ
+    mainTab.value = MainTab.home;
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: app,
+    listenable: Listenable.merge([app, mainTab]),
     builder: (context, _) {
       final me = app.me;
-      final profile = _profile && me != null;
+      // ออกจากระบบหรือเซสชันหมดอายุขณะอยู่ในแท็บที่ต้องเข้าสู่ระบบ
+      final tab = me == null && mainTab.value.index >= MainTab.level.index ? MainTab.home : mainTab.value;
+      _opened.add(tab);
       return PopScope(
-        canPop: !profile,
-        onPopInvokedWithResult: (popped, _) => popped ? null : setState(() => _profile = false),
+        canPop: tab == MainTab.home,
+        onPopInvokedWithResult: (popped, _) => popped ? null : mainTab.value = MainTab.home,
         child: Scaffold(
-          body: SafeArea(bottom: false, child: profile ? ProfileView(me) : HomeView(onLive: _goLive)),
-          bottomNavigationBar: DecoratedBox(
-            decoration: const BoxDecoration(
-              color: C.ground,
-              border: Border(top: BorderSide(color: C.line)),
-            ),
-            child: SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: _Tab(Icons.home_outlined, 'หน้าแรก', selected: !profile, onTap: () => setState(() => _profile = false)),
-                    ),
-                    RoundButton(Icons.videocam_outlined, label: 'เริ่มไลฟ์', color: C.coral, iconColor: C.ink, size: 58, onPressed: _goLive),
-                    Expanded(
-                      child: _Tab(Icons.person_outline_rounded, me == null ? 'เข้าสู่ระบบ' : 'โปรไฟล์', selected: profile, onTap: _openProfile),
-                    ),
-                  ],
-                ),
-              ),
+          body: SafeArea(
+            bottom: false,
+            child: IndexedStack(
+              index: tab.index,
+              sizing: StackFit.expand,
+              children: [
+                const HomeView(),
+                if (_opened.contains(MainTab.timeline)) const TimelineView() else const SizedBox.shrink(),
+                if (tab == MainTab.level) LevelView(me!) else const SizedBox.shrink(),
+                if (tab == MainTab.me) ProfileView(me!) else const SizedBox.shrink(),
+              ],
             ),
           ),
+          bottomNavigationBar: MainTabBar(current: tab),
         ),
       );
     },
   );
 }
 
-class _Tab extends StatelessWidget {
-  const _Tab(this.icon, this.label, {required this.selected, required this.onTap});
-  final IconData icon;
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
+enum _Filter {
+  all('ทั้งหมด'),
+  following('กำลังติดตาม'),
+  pk('PK');
 
-  @override
-  Widget build(BuildContext context) {
-    final color = selected ? C.coralText : C.muted;
-    return Semantics(
-      selected: selected,
-      button: true,
-      child: InkResponse(
-        onTap: onTap,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color),
-            Text(label, style: TextStyle(color: color, fontSize: 13)),
-          ],
-        ),
-      ),
-    );
-  }
+  const _Filter(this.label);
+  final String label;
 }
 
 class HomeView extends StatefulWidget {
-  const HomeView({super.key, required this.onLive});
-  final VoidCallback onLive;
+  const HomeView({super.key});
 
   @override
   State<HomeView> createState() => _HomeViewState();
@@ -113,9 +87,13 @@ class HomeView extends StatefulWidget {
 
 class _HomeViewState extends State<HomeView> with WidgetsBindingObserver {
   static const _every = Duration(seconds: 5);
-  bool _following = false;
+  _Filter _filter = _Filter.all;
   String? _category;
   List<Room>? _rooms;
+  List<PromoBanner> _banners = const [];
+
+  /// จำนวนคนที่ติดตามและกำลังไลฟ์ แสดงเป็นจุดที่กระดิ่ง
+  int _followed = 0;
   String? _error;
   Timer? _timer;
 
@@ -126,15 +104,20 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver {
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    mainTab.addListener(_onTab);
     _start();
   }
 
   void _start() {
-    _load();
+    _refresh();
     _timer = Timer.periodic(_every, (_) {
       // ไม่โหลดเมื่อมีหน้าอื่นเปิดทับอยู่
-      if (ModalRoute.of(context)?.isCurrent ?? true) _load();
+      if (mainTab.value == MainTab.home && (ModalRoute.of(context)?.isCurrent ?? true)) _load();
     });
+  }
+
+  void _onTab() {
+    if (mainTab.value == MainTab.home) _refresh();
   }
 
   @override
@@ -146,19 +129,37 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver {
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    mainTab.removeListener(_onTab);
     _timer?.cancel();
     super.dispose();
   }
 
-  bool get _guest => _following && app.me == null;
+  bool get _guest => _filter == _Filter.following && app.me == null;
+
+  Future<void> _refresh() => Future.wait([_load(), _loadBanners()]);
+
+  Future<void> _loadBanners() async {
+    try {
+      final banners = await app.api.banners();
+      if (mounted) setState(() => _banners = banners);
+    } on ApiError {
+      // แบนเนอร์เป็นของประกอบ ถ้าโหลดไม่ได้ใช้แบนเนอร์ในตัว
+    }
+  }
 
   Future<void> _load() async {
-    if (_guest) return;
     final request = ++_request;
+    final filter = _filter;
     try {
-      final rooms = await app.api.rooms(category: _following ? null : _category, following: _following);
+      final followed = app.me == null ? const <Room>[] : await app.api.rooms(following: true);
+      final rooms = switch (filter) {
+        _Filter.all => await app.api.rooms(category: _category),
+        _Filter.following => followed,
+        _Filter.pk => const <Room>[],
+      };
       if (!mounted || request != _request) return;
       setState(() {
+        _followed = followed.length;
         _rooms = rooms;
         _error = null;
       });
@@ -167,9 +168,9 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver {
     }
   }
 
-  void _show({required bool following, String? category}) {
+  void _show(_Filter filter, [String? category]) {
     setState(() {
-      _following = following;
+      _filter = filter;
       _category = category;
       _rooms = null;
       _error = null;
@@ -178,196 +179,206 @@ class _HomeViewState extends State<HomeView> with WidgetsBindingObserver {
   }
 
   Future<void> _open(Room room) async {
-    await Navigator.push(context, MaterialPageRoute<void>(builder: (_) => WatchScreen(room)));
+    await openPage(context, WatchScreen(room));
     if (mounted) unawaited(_load());
   }
 
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [_tab('กำลังติดตาม', following: true), _tab('ทั้งหมด', following: false)]),
-      ),
-      if (!_following)
-        SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          child: Row(
-            spacing: 4,
-            children: [
-              for (final c in <String?>[null, ...categories])
-                Choice(
-                  c ?? 'ทุกหมวด',
-                  selected: c == _category,
-                  idle: Colors.transparent,
-                  onTap: () => _show(following: false, category: c),
-                ),
-            ],
-          ),
-        ),
-      Expanded(
-        child: RefreshIndicator(onRefresh: _load, child: _content()),
-      ),
-    ],
-  );
-
-  Widget _tab(String label, {required bool following}) {
-    final selected = following == _following;
-    return Semantics(
-      selected: selected,
-      child: TextButton(
-        onPressed: () => _show(following: following),
-        style: TextButton.styleFrom(
-          foregroundColor: selected ? C.coralText : C.text,
-          textStyle: TextStyle(fontFamily: 'Anuphan', fontSize: selected ? 20 : 17, fontWeight: selected ? FontWeight.w700 : FontWeight.w600),
-        ),
-        child: Text(label),
-      ),
-    );
+  void _openBanner(String link) {
+    final uri = Uri.parse(link);
+    if (!link.startsWith('/') || uri.path != '/') return unawaited(openLink(context, link));
+    final category = uri.queryParameters['category'];
+    _show(switch (uri.queryParameters['tab']) {
+      'following' => _Filter.following,
+      'pk' => _Filter.pk,
+      _ => _Filter.all,
+    }, categories.contains(category) ? category : null);
   }
 
-  /// เลื่อนได้เสมอ จะได้ดึงลงเพื่อโหลดใหม่ได้แม้หน้าว่าง
-  Widget _filled(Widget child) => CustomScrollView(
-    physics: const AlwaysScrollableScrollPhysics(),
-    slivers: [SliverFillRemaining(hasScrollBody: false, child: child)],
-  );
-
-  Widget _content() {
-    if (_guest) {
-      return _filled(
-        Empty(
-          title: 'ดูไลฟ์ของคนที่ติดตาม',
-          text: 'เข้าสู่ระบบแล้วกดติดตามผู้ไลฟ์ที่ชอบ',
-          action: 'เข้าสู่ระบบ',
-          onAction: () async {
-            if (await requireLogin(context) && mounted) unawaited(_load());
-          },
-        ),
-      );
-    }
-    final rooms = _rooms;
-    if (rooms == null) {
-      return _filled(_error == null ? const Center(child: CircularProgressIndicator()) : Empty(title: 'โหลดไม่ได้', text: _error!, action: 'ลองใหม่', onAction: _load));
-    }
-    if (rooms.isEmpty) {
-      return _filled(
-        _following
-            ? const Empty(title: 'ยังไม่มีคนที่ติดตามกำลังไลฟ์', text: 'กดติดตามในห้องไลฟ์ แล้วจะเห็นที่นี่เมื่อเขาไลฟ์')
-            : Empty(title: 'ยังไม่มีใครไลฟ์', text: 'เริ่มไลฟ์เป็นคนแรกได้เลย', action: 'เริ่มไลฟ์ของฉัน', onAction: widget.onLive),
-      );
-    }
-    return CustomScrollView(
+  @override
+  Widget build(BuildContext context) => RefreshIndicator(
+    onRefresh: _refresh,
+    child: CustomScrollView(
+      // เลื่อนได้เสมอ จะได้ดึงลงเพื่อโหลดใหม่ได้แม้หน้าว่าง
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-          sliver: SliverToBoxAdapter(
-            child: Text('ออนไลน์ ${number(rooms.length)} ห้อง', textAlign: TextAlign.right, style: const TextStyle(fontSize: 14)),
-          ),
+          padding: const EdgeInsets.fromLTRB(10, 0, 10, 6),
+          sliver: SliverList.list(children: [_header(), const SizedBox(height: 10), _carousel()]),
         ),
-        SliverPadding(
-          padding: const EdgeInsets.fromLTRB(10, 0, 10, 16),
-          sliver: SliverGrid.builder(
-            gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(maxCrossAxisExtent: 260, mainAxisSpacing: 6, crossAxisSpacing: 6, childAspectRatio: 0.82),
-            itemCount: rooms.length,
-            itemBuilder: (_, i) => RoomCard(rooms[i], onTap: () => _open(rooms[i])),
-          ),
+        SliverPersistentHeader(
+          pinned: true,
+          delegate: _Pinned(height: _filter == _Filter.all ? 104 : 60, child: _filters()),
         ),
+        ..._content(),
       ],
-    );
-  }
-}
+    ),
+  );
 
-class RoomCard extends StatelessWidget {
-  const RoomCard(this.room, {super.key, required this.onTap});
-  final Room room;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final letter = ColoredBox(
-      color: C.sky,
-      child: Center(
-        child: Text(
-          initial(room.hostName),
-          style: const TextStyle(fontSize: 56, height: 1.2, fontWeight: FontWeight.w700, color: C.ink),
+  Widget _header() => SizedBox(
+    height: 56,
+    child: Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Stack(
+          children: [
+            RoundButton(
+              Glyph.bell,
+              iconSize: 26,
+              label: _followed > 0 ? 'คนที่ติดตามกำลังไลฟ์ $_followed คน' : 'คนที่ติดตามกำลังไลฟ์',
+              color: Colors.transparent,
+              iconColor: C.text,
+              onPressed: () => _show(_Filter.following),
+            ),
+            if (_followed > 0)
+              Positioned(
+                top: 8,
+                right: 8,
+                child: IgnorePointer(
+                  child: Container(
+                    width: 11,
+                    height: 11,
+                    decoration: BoxDecoration(
+                      color: C.danger,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: C.ground, width: 2),
+                    ),
+                  ),
+                ),
+              ),
+          ],
         ),
-      ),
-    );
-    final noCover = room.hostAvatar == null ? letter : ServerImage(room.hostAvatar!, fit: BoxFit.cover, fallback: letter);
-    return Material(
-      color: C.panel,
-      borderRadius: BorderRadius.circular(8),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
+        const Row(
+          spacing: 6,
+          children: [
+            LogoMark(),
+            Text('Live', style: TextStyle(fontSize: 24, height: 1.5, fontWeight: FontWeight.w700)),
+          ],
+        ),
+        RoundButton(Glyph.search, iconSize: 26, label: 'ค้นหา', color: Colors.transparent, iconColor: C.text, onPressed: () => openPage(context, const SearchScreen())),
+      ],
+    ),
+  );
+
+  Widget _carousel() => Carousel(
+    slides: _banners.isNotEmpty
+        ? [
+            for (final banner in _banners)
+              BannerSlide(
+                banner,
+                onTap: switch (banner.link) {
+                  final link? => () => _openBanner(link),
+                  null => null,
+                },
+              ),
+          ]
+        : [
+            BuiltInSlide(title: 'เริ่มไลฟ์ของคุณ', text: 'เปิดกล้องแล้วไลฟ์ได้เลย', image: '/gifts/mic.webp', colors: const [Color(0xFFB8A1FF), Color(0xFFE6DCFF)], onTap: () => goLive(context)),
+            BuiltInSlide(
+              title: 'รับฟรี $trialCoins เหรียญ',
+              text: 'รับเหรียญทดลองได้ทุกวัน',
+              image: '/gifts/rocket.webp',
+              colors: const [Color(0xFFDBA6F5), Color(0xFFF6E3FF)],
+              onTap: () => openCoins(context),
+            ),
+          ],
+  );
+
+  Widget _filters() => MediaQuery.withClampedTextScaling(
+    maxScaleFactor: 1.3,
+    child: ColoredBox(
+      color: C.ground,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  if (room.coverPath case final cover?) ServerImage(cover, fit: BoxFit.cover, fallback: noCover) else noCover,
-                  const DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [Color(0x99120A26), Color(0x00120A26), Color(0x00120A26), Color(0xCC120A26)],
-                        stops: [0, 0.34, 0.5, 1],
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: DefaultTextStyle.merge(
-                      style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            spacing: 6,
-                            children: [
-                              Avatar(room.hostName, image: room.hostAvatar, size: 28, ring: true),
-                              Expanded(child: Text(room.hostName, maxLines: 1, overflow: TextOverflow.ellipsis)),
-                              const Icon(Icons.visibility_outlined, size: 15, color: Colors.white),
-                              Text(number(room.viewers), semanticsLabel: 'ผู้ชม ${number(room.viewers)} คน'),
-                            ],
-                          ),
-                          const Spacer(),
-                          Text(
-                            room.title,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(fontSize: 16, height: 1.4, fontWeight: FontWeight.w700),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+            SizedBox(
+              height: 44,
               child: Row(
-                spacing: 5,
                 children: [
-                  const Icon(Icons.diamond_outlined, size: 15, color: C.gem),
-                  Text(
-                    number(room.diamonds),
-                    semanticsLabel: '${number(room.diamonds)} เพชร',
-                    style: const TextStyle(fontSize: 14, color: C.gem, fontWeight: FontWeight.w600),
-                  ),
+                  for (final f in _Filter.values)
+                    Expanded(
+                      child: _link(f.label, selected: f == _filter, size: f == _filter ? 20 : 17, color: C.text, onTap: () => _show(f)),
+                    ),
                 ],
               ),
             ),
+            if (_filter == _Filter.all)
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  children: [
+                    for (final c in <String?>[null, ...categories]) _link(c ?? 'ทุกหมวด', selected: c == _category, size: 16, color: C.muted, onTap: () => _show(_Filter.all, c)),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
-    );
+    ),
+  );
+
+  Widget _link(String label, {required bool selected, required double size, required Color color, required VoidCallback onTap}) => Semantics(
+    selected: selected,
+    child: TextButton(
+      onPressed: onTap,
+      style: TextButton.styleFrom(
+        foregroundColor: selected ? C.coralText : color,
+        padding: EdgeInsets.symmetric(horizontal: size > 16 ? 4 : 16),
+        minimumSize: const Size(44, 44),
+        textStyle: TextStyle(fontFamily: 'Anuphan', letterSpacing: 0, fontSize: size, fontWeight: selected && size > 16 ? FontWeight.w700 : FontWeight.w600),
+      ),
+      child: FittedBox(fit: BoxFit.scaleDown, child: Text(label)),
+    ),
+  );
+
+  List<Widget> _content() {
+    Widget filled(Widget child) => SliverFillRemaining(hasScrollBody: false, child: child);
+    if (_filter == _Filter.pk) return [filled(const Empty(title: 'PK กำลังจะมา', text: 'เร็ว ๆ นี้จะได้ดูผู้ไลฟ์จับคู่แข่งกันที่นี่'))];
+    if (_guest) {
+      return [
+        filled(
+          Empty(
+            title: 'ดูไลฟ์ของคนที่ติดตาม',
+            text: 'เข้าสู่ระบบแล้วกดติดตามผู้ไลฟ์ที่ชอบ',
+            action: 'เข้าสู่ระบบ',
+            onAction: () async {
+              if (await requireLogin(context) && mounted) _show(_Filter.following);
+            },
+          ),
+        ),
+      ];
+    }
+    final rooms = _rooms;
+    if (rooms == null) {
+      return [filled(_error == null ? const Center(child: CircularProgressIndicator()) : Empty(title: 'โหลดไม่ได้', text: _error!, action: 'ลองใหม่', onAction: _refresh))];
+    }
+    if (rooms.isEmpty) {
+      return [
+        filled(
+          _filter == _Filter.following
+              ? const Empty(title: 'ยังไม่มีคนที่ติดตามกำลังไลฟ์', text: 'กดติดตามในห้องไลฟ์ แล้วจะเห็นที่นี่เมื่อเขาไลฟ์')
+              : Empty(title: 'ยังไม่มีใครไลฟ์', text: 'เริ่มไลฟ์เป็นคนแรกได้เลย', action: 'เริ่มไลฟ์ของฉัน', onAction: () => goLive(context)),
+        ),
+      ];
+    }
+    return [RoomGrid(rooms, onOpen: _open)];
   }
+}
+
+class _Pinned extends SliverPersistentHeaderDelegate {
+  const _Pinned({required this.height, required this.child});
+  final double height;
+  final Widget child;
+
+  @override
+  double get minExtent => height;
+  @override
+  double get maxExtent => height;
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlapsContent) => SizedBox.expand(child: child);
+  @override
+  bool shouldRebuild(_Pinned old) => true;
 }

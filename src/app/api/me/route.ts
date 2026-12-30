@@ -1,8 +1,8 @@
 import { HttpError, limit, readJson, respond } from "@/lib/api";
 import { query } from "@/lib/db";
-import { getContact } from "@/lib/contact";
+import { getContact, isGoogleLinked, mustVerifyEmail } from "@/lib/contact";
 import { followCounts } from "@/lib/follows";
-import { getLevel } from "@/lib/level";
+import { levelProgress } from "@/lib/level";
 import { liveRoomOf } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
 import { parseDisplayName } from "@/lib/validate";
@@ -13,9 +13,17 @@ export const GET = () =>
   respond(async () => {
     const user = await currentUser();
     if (!user) return { me: null };
-    const [wallet, counts, level, liveRoom, contact] = await Promise.all([getWallet(user.id), followCounts(user.id), getLevel(user.id), liveRoomOf(user.id), getContact(user.id)]);
-    const { id, username, displayName, avatar, canHost } = user;
-    return { me: { id, username, displayName, avatar, canHost, wallet, ...counts, level, liveRoom, ...contact } };
+    const [wallet, counts, progress, liveRoom, contact, verifying, googleLinked] = await Promise.all([
+      getWallet(user.id),
+      followCounts(user.id),
+      levelProgress(user.id),
+      liveRoomOf(user.id),
+      getContact(user.id),
+      mustVerifyEmail(),
+      isGoogleLinked(user.id),
+    ]);
+    const { id, username, displayName, avatar, canHost, isAdmin } = user;
+    return { me: { id, username, displayName, avatar, canHost, isAdmin, wallet, ...counts, ...progress, liveRoom, ...contact, verifying, googleLinked } };
   });
 
 export const POST = (request: Request) =>

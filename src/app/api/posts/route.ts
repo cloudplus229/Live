@@ -1,11 +1,22 @@
 import { HttpError, limit, respond } from "@/lib/api";
-import { createPost } from "@/lib/posts";
+import { createPost, listPosts, postImageUrl, POSTS_PER_PAGE } from "@/lib/posts";
 import { currentUser } from "@/lib/session";
-import { InputError, parsePost } from "@/lib/validate";
+import { beforeFrom, InputError, parsePost } from "@/lib/validate";
 
 // ต้องไม่น้อยกว่า MAX_COVER_BYTES ใน src/lib/cover.ts
 const MAX_IMAGE = 200_000;
 const MAX_REQUEST = MAX_IMAGE + 10_000;
+
+/** ใหม่สุดก่อน ส่ง ?before=<next> เพื่อเอาหน้าถัดไป */
+export const GET = (request: Request) =>
+  respond(async () => {
+    const before = beforeFrom(new URL(request.url).searchParams.get("before") ?? undefined);
+    const [user, posts] = await Promise.all([currentUser(), listPosts(before)]);
+    return {
+      posts: posts.map(({ id, userId, name, avatar, body, hasImage, roomId, createdAt }) => ({ id, name, avatar, body, image: hasImage ? postImageUrl(id) : null, roomId, createdAt, canDelete: !!user && (user.id === userId || user.isAdmin) })),
+      next: posts.length === POSTS_PER_PAGE ? posts.at(-1)!.seq : null,
+    };
+  });
 
 /** รับแบบ multipart/form-data: text และ image (JPEG ไม่ใส่ก็ได้) */
 export const POST = (request: Request) =>

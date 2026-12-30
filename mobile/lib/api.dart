@@ -42,10 +42,15 @@ class Api {
   Future<Json> delete(String path) => _send('DELETE', path);
   Future<Json> postJpeg(String path, Uint8List image) => _send('POST', path, body: image, type: 'image/jpeg');
 
-  Future<Json> _send(String method, String path, {List<int>? body, String? type}) async {
-    final request = http.Request(method, url(path))..headers.addAll(_auth);
+  Future<Json> _send(String method, String path, {List<int>? body, String? type}) {
+    final request = http.Request(method, url(path));
     if (type != null) request.headers['Content-Type'] = type;
     if (body != null) request.bodyBytes = body;
+    return _read(request);
+  }
+
+  Future<Json> _read(http.BaseRequest request) async {
+    request.headers.addAll(_auth);
     final http.Response response;
     try {
       response = await http.Response.fromStream(await _client.send(request)).timeout(_timeout);
@@ -94,10 +99,27 @@ class Api {
   }
 
   // หน้าแรก
-  Future<List<Room>> rooms({String? category, bool following = false}) async {
-    final path = Uri(path: '/api/rooms', queryParameters: {'category': ?category, if (following) 'following': '1'});
+  Future<List<Room>> rooms({String? category, bool following = false, String? search}) async {
+    final path = Uri(path: '/api/rooms', queryParameters: {'category': ?category, if (following) 'following': '1', 'q': ?search});
     return [for (final r in (await get('$path'))['rooms']) Room.fromJson(r)];
   }
+
+  Future<List<PromoBanner>> banners() async => [for (final b in (await get('/api/banners'))['banners']) PromoBanner.fromJson(b)];
+
+  // Timeline
+  /// [before] คือค่า next ของหน้าก่อน next เป็น null เมื่อไม่มีโพสต์เก่ากว่านี้
+  Future<({List<Post> posts, int? next})> posts({int? before}) async {
+    final data = await get('/api/posts${before == null ? '' : '?before=$before'}');
+    return (posts: [for (final p in data['posts']) Post.fromJson(p)], next: (data['next'] as num?)?.toInt());
+  }
+
+  Future<void> sendPost(String text, Uint8List? jpeg) {
+    final request = http.MultipartRequest('POST', url('/api/posts'))..fields['text'] = text;
+    if (jpeg != null) request.files.add(http.MultipartFile.fromBytes('image', jpeg, filename: 'post.jpg'));
+    return _read(request);
+  }
+
+  Future<void> deletePost(String id) => delete('/api/posts/$id');
 
   // บัญชี
   Future<Me?> me() async {
