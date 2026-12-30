@@ -180,7 +180,11 @@ class _GiftSheetState extends State<GiftSheet> {
           child: Column(
             children: [
               ServerImage(gift.image, size: 60),
-              Text(gift.name, style: const TextStyle(fontSize: 14), textAlign: TextAlign.center),
+              // ชื่อยาวย่อลงแทนการตัดกลางคำ
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(gift.name, style: const TextStyle(fontSize: 14)),
+              ),
               FittedBox(
                 child: Text('${number(gift.price)} เหรียญ', style: const TextStyle(fontSize: 13, color: C.muted)),
               ),
