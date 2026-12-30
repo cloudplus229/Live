@@ -7,10 +7,13 @@ import type { Room } from "@/lib/rooms";
 import type { Supporter } from "@/lib/wallet";
 import { CATEGORIES } from "@/lib/validate";
 import { onLost, publish, type Connection } from "@/lib/webrtc";
+import { Audience } from "./audience";
 import { CoverPicker, type Cover } from "./cover-picker";
 import { Icon } from "./icons";
 import { ReceivedGifts } from "./received-gifts";
 import { RoomFeed } from "./room-feed";
+import { useDesktop } from "./use-desktop";
+import "./watch.css";
 
 type Facing = "user" | "environment";
 type Resume = { id: string; title: string; category: string; coverUrl?: string } | null;
@@ -52,6 +55,7 @@ export function HostStage({ resume }: { resume: Resume }) {
   const [room, setRoom] = useState<Room | null>(null);
   const [supporters, setSupporters] = useState<Supporter[]>([]);
   const [now, setNow] = useState(() => Date.now());
+  const desktop = useDesktop();
 
   const openCamera = useCallback(async () => {
     setError("");
@@ -271,18 +275,19 @@ export function HostStage({ resume }: { resume: Resume }) {
   }
 
   return (
-    <main className="stage">
+    <main className={`stage watch no-bar hosting${phase === "live" ? "" : " setup"}`}>
       <video ref={video} className={facing === "user" ? "mirror" : undefined} autoPlay playsInline muted aria-label="ภาพจากกล้องของคุณ" />
       {phase === "live" ? (
         <>
           <div className="top">
             <span className="pill live">{connected ? `ไลฟ์ ${clock((now - new Date(room!.startedAt!).getTime()) / 1000)}` : "กำลังต่อสัญญาณ"}</span>
-            <span className="pill"><Icon name="eye" size={17} /><span aria-label="จำนวนผู้ชม">{room!.viewers.toLocaleString("th-TH")}</span></span>
+            <span className="pill viewers"><Icon name="eye" size={17} /><span aria-label="จำนวนผู้ชม">{room!.viewers.toLocaleString("th-TH")}</span></span>
             <span className="grow" />
             <button className="pill" onClick={() => setConfirming(true)}>จบไลฟ์</button>
           </div>
           <button className="pill under-top" onClick={() => setListing(true)}><Icon name="gift" size={18} /><span aria-label="เพชรที่ได้รับ">{room!.diamonds.toLocaleString("th-TH")} เพชร</span><span>ดูของขวัญ</span></button>
-          <RoomFeed roomId={room!.id} canChat onGift={(gift) => { setGiftCount((n) => n + 1); setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) }); }}>
+          {desktop && <Audience room={room!} />}
+          <RoomFeed roomId={room!.id} canChat panel={desktop} onGift={(gift) => { setGiftCount((n) => n + 1); setRoom((r) => r && { ...r, diamonds: Math.max(r.diamonds, gift.roomDiamonds) }); }}>
             {error && <p role="alert">{error}</p>}
             <div className="controls">
               <button aria-pressed={mic} onClick={() => toggle("audio")}>{mic ? "ปิดไมค์" : "เปิดไมค์"}</button>

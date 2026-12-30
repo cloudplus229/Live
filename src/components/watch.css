@@ -1,4 +1,4 @@
-/* หน้าดูไลฟ์บนจอคอม โทรศัพท์ใช้กฎเดิมใน globals.css และ room.css ทั้งหมด */
+/* หน้าดูไลฟ์และหน้าคนไลฟ์ (.hosting) บนจอคอม โทรศัพท์ใช้กฎเดิมใน globals.css และ room.css ทั้งหมด */
 .in-room .content { display: contents; }
 .recommended { display: none; }
 
@@ -75,6 +75,15 @@
   .gift-bar .gift-bar-end { gap: 6px; font-weight: 600; }
   .gift-bar .coins > svg { color: var(--coral-text); }
 
+  /* หน้าคนไลฟ์: ไม่มีแถบข้าง ภาพกล้องจึงใหญ่สุด แผงขวาเป็นฟอร์มตอนเตรียม (.setup) และเป็นแชตตอนไลฟ์ */
+  .watch.hosting { margin: 12px; }
+  .hosting .controls { z-index: 1; grid-column: 1; grid-row: 1 / -1; place-self: end center; width: min(420px, calc(100% - 24px)); margin-bottom: 16px; }
+  .hosting .gift-feed { margin-bottom: 82px; }
+  .hosting .caption > [role="alert"] { z-index: 1; grid-column: 1; grid-row: 1 / -1; place-self: end center; max-width: calc(100% - 24px); margin-bottom: 78px; }
+  .watch.hosting > .sheet { bottom: 78px; max-height: calc(100% - 90px); }
+  .watch.setup > .sheet { position: static; grid-column: 2; width: 100%; height: 100%; max-height: none; border: 0; border-radius: 12px; background: var(--panel); box-shadow: none; }
+  .setup .chip:not([aria-pressed="true"]), .setup .cover-preview { background: var(--ground); }
+
   .recommended { display: block; padding: 20px 4px 0; }
   .recommended h2 { margin-bottom: 12px; }
 }
@@ -83,7 +92,7 @@
   .shell.in-room { grid-template-columns: 240px minmax(0, 1fr); }
   .in-room .sidebar { display: flex; }
   .in-room .content { padding-left: 0; }
-  .in-room .watch { --side: 350px; }
+  .watch:not(.over) { --side: 350px; }
   /* แถบข้างมีลิงก์กลับแล้ว */
   .watch .leave { display: none; }
 }
