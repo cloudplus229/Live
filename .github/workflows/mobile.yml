@@ -28,7 +28,16 @@ jobs:
       - run: flutter pub get --enforce-lockfile
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release --split-per-abi --dart-define=SERVER="$SERVER"
+      # Maven Central จำกัดจำนวนครั้งที่ดาวน์โหลด (429) รอแล้วลองใหม่ ไฟล์ที่ได้แล้วไม่ต้องโหลดซ้ำ
+      - name: สร้าง APK
+        shell: bash # เปิด pipefail ไม่อย่างนั้น tee จะกลบผลที่สร้างไม่ผ่าน
+        run: |
+          for wait in 60 120 0; do
+            if flutter build apk --release --split-per-abi --dart-define=SERVER="$SERVER" 2>&1 | tee build.log; then exit 0; fi
+            grep -qE "status code (429|50[234])" build.log || exit 1
+            sleep "$wait"
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: live-android
