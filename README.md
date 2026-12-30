@@ -117,7 +117,7 @@ npm run dev
    docker compose up -d --build
    ```
 
-อัปเดตด้วย `git pull && docker compose up -d --build` ถ้า `deploy/mediamtx.yml` เปลี่ยน ให้สั่ง `docker compose restart media` ด้วย ไลฟ์ที่ค้างอยู่จะหลุดแล้วต่อกลับเอง สำรองฐานข้อมูลด้วย `docker compose exec db pg_dump -U live live > backup.sql`
+อัปเดตด้วย `git pull && docker compose up -d --build` ถ้า `deploy/mediamtx.yml` เปลี่ยน ให้สั่ง `docker compose up -d --force-recreate media` ที่เครื่องวิดีโอทุกเครื่องหลัง `git pull` ด้วย ไลฟ์ที่ค้างอยู่จะหลุดแล้วต่อกลับเอง สำรองฐานข้อมูลด้วย `docker compose exec db pg_dump -U live live > backup.sql`
 
 ### ความจุ
 
