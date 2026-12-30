@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AdminNav } from "@/components/admin/nav";
+import { Icon } from "@/components/icons";
 import { currentUser } from "@/lib/session";
 import "./admin.css";
 
@@ -13,10 +14,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   if (!user.isAdmin) notFound();
   return (
     <div className="admin">
-      <header>
-        <strong>หลังบ้าน Live</strong>
+      <header className="side">
+        <strong className="brand-name">Live <span>ระบบจัดการ</span></strong>
         <AdminNav />
-        <Link className="muted" href="/">กลับหน้าเว็บ</Link>
+        <p className="who small">เข้าใช้งานโดย @{user.username}</p>
+        <Link className="exit" href="/"><Icon name="back" size={20} />กลับหน้าเว็บ</Link>
       </header>
       <main>{children}</main>
     </div>

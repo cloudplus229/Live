@@ -14,12 +14,12 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
   const ledger = await memberLedger(member.id);
   return (
     <>
-      <Link className="muted" href="/admin">สมาชิกทั้งหมด</Link>
-      <header>
-        <h1>{member.displayName}</h1>
-        <p className="muted">@{member.username} · สมัคร {dateTime(member.createdAt)}{member.isAdmin && " · แอดมิน"}{member.live && " · กำลังไลฟ์"}</p>
+      <Link className="muted" href="/admin/users">สมาชิกทั้งหมด</Link>
+      <header className="head">
+        <div><h1>{member.displayName}</h1>
+        <p className="muted">@{member.username} · สมัคร {dateTime(member.createdAt)}{member.isAdmin && " · แอดมิน"}{member.live && " · กำลังไลฟ์"}</p></div>
       </header>
-      <dl className="totals">
+      <dl className="tiles">
         <div><dt>เหรียญ</dt><dd>{number(member.coins)}</dd></div>
         <div><dt>เพชรที่ได้รับ</dt><dd>{number(member.diamonds)}</dd></div>
       </dl>

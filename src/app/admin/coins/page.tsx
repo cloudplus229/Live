@@ -7,8 +7,8 @@ export default async function Coins({ searchParams }: { searchParams: Promise<{ 
   const [totals, actions] = await Promise.all([coinTotals(), listActions({ before: beforeFrom((await searchParams).before), coinsOnly: true })]);
   return (
     <>
-      <h1>เหรียญ</h1>
-      <dl className="totals">
+      <header className="head"><div><h1>เหรียญ</h1><p className="muted">ยอดเหรียญในระบบและการเติมโดยแอดมิน</p></div></header>
+      <dl className="tiles">
         <div><dt>เหรียญที่สมาชิกถืออยู่</dt><dd>{number(totals.held)}</dd></div>
         <div><dt>แอดมินเติมไปแล้ว</dt><dd>{number(totals.added)}</dd></div>
         <div><dt>แอดมินหักไปแล้ว</dt><dd>{number(totals.deducted)}</dd></div>
@@ -16,7 +16,7 @@ export default async function Coins({ searchParams }: { searchParams: Promise<{ 
       <section>
         <h2>เติมหรือหักเหรียญ</h2>
         <p className="muted">ค้นหาสมาชิกก่อน แล้วเติมในหน้าของคนนั้น</p>
-        <form className="row search" action="/admin" role="search">
+        <form className="row search" action="/admin/users" role="search">
           <input className="grow" name="q" required placeholder="ชื่อผู้ใช้หรือชื่อที่แสดง" aria-label="ค้นหาสมาชิก" />
           <button className="primary">ค้นหา</button>
         </form>
@@ -25,7 +25,7 @@ export default async function Coins({ searchParams }: { searchParams: Promise<{ 
         <h2>ประวัติการเติมและหัก</h2>
         <ActionList actions={actions} path="/admin/coins" />
       </section>
-      <p className="small muted">เหรียญทดลองและการส่งของขวัญของแต่ละคนอยู่ใน<Link className="link" href="/admin">หน้าสมาชิก</Link></p>
+      <p className="small muted">เหรียญทดลองและการส่งของขวัญของแต่ละคนอยู่ใน<Link className="link" href="/admin/users">หน้าสมาชิก</Link></p>
     </>
   );
 }

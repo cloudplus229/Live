@@ -6,7 +6,7 @@ import { fund, goLive, newAdmin, newPage, register, unique, username } from "./h
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.9.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}` } });
 
 async function openMember(admin: Page, name: string): Promise<string> {
-  await admin.goto(`/admin?q=${name}`);
+  await admin.goto(`/admin/users?q=${name}`);
   await admin.getByRole("link", { name: `@${name}` }).click();
   await admin.waitForURL(/\/admin\/users\//);
   return admin.url().split("/").at(-1)!;
@@ -20,13 +20,36 @@ test("คนที่ไม่ใช่แอดมินเข้าหลั�
   await guest.goto("/admin");
   await expect(guest).toHaveURL(/\/login\?next=/);
   await register(page);
-  for (const path of ["/admin", "/admin/gifts", "/admin/coins", "/admin/log", `/admin/users/${randomUUID()}`]) expect((await page.goto(path))!.status()).toBe(404);
+  for (const path of ["/admin", "/admin/users", "/admin/gifts", "/admin/coins", "/admin/log", `/admin/users/${randomUUID()}`]) expect((await page.goto(path))!.status()).toBe(404);
   await page.goto("/me");
   await expect(page.getByRole("link", { name: "เข้าหลังบ้าน" })).toHaveCount(0);
   for (const path of ["settings", "gifts", "gifts/rose", "gifts/images", `users/${randomUUID()}`, `users/${randomUUID()}/coins`]) {
     expect((await page.request.post(`/api/admin/${path}`, { data: {} })).status(), path).toBe(403);
     expect((await guest.request.post(`/api/admin/${path}`, { data: {} })).status(), path).toBe(401);
   }
+});
+
+test("ภาพรวมนับข้อมูลจริง เลือกช่วงวันและอ่านกราฟด้วยแป้นพิมพ์ได้", async ({ page, browser }) => {
+  const admin = await newAdmin(browser);
+  await admin.goto("/admin");
+  const members = async () => Number((await admin.getByLabel("30 วันล่าสุด", { exact: true }).locator("div").filter({ hasText: "สมาชิกใหม่" }).locator("dd").innerText()).replace(/\D/g, ""));
+  const before = await members();
+  expect(before).toBeGreaterThan(0);
+  await register(page);
+  await admin.reload();
+  expect(await members()).toBeGreaterThan(before);
+
+  const chart = admin.getByRole("slider", { name: "สมาชิกใหม่ รายวัน" });
+  await admin.getByRole("link", { name: "7 วันล่าสุด" }).click();
+  await expect(chart).toHaveAttribute("aria-valuemax", "6");
+  const today = await chart.getAttribute("aria-valuetext");
+  expect(today).toMatch(/ [1-9][\d,]* คน$/);
+  await chart.focus();
+  await chart.press("ArrowLeft");
+  await expect(chart).not.toHaveAttribute("aria-valuetext", today!);
+  const table = admin.locator("figure").filter({ has: chart });
+  await table.getByText("ดูเป็นตาราง").click();
+  await expect(table.getByRole("row")).toHaveCount(8);
 });
 
 test("เติมและหักเหรียญ มีบันทึก กดซ้ำไม่เพิ่มซ้ำ", async ({ page, browser }) => {
