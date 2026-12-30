@@ -10,6 +10,8 @@ apiAddress: 127.0.0.1:9997
 webrtc: true
 webrtcAddress: 127.0.0.1:8889
 webrtcTrustedProxies: ["127.0.0.1"]
+# มือถือที่ช้าส่งภาพแรกช้ากว่าเสียง ค่าเดิม 2 วินาทีทำให้ไลฟ์มีแต่เสียง ถ้าภาพกับเสียงมาครบแล้วจะเริ่มทันที
+webrtcTrackGatherTimeout: 10s
 # พอร์ตเดียวสำหรับภาพและเสียง ใช้ TCP เมื่อเครือข่ายผู้ใช้ปิด UDP
 webrtcLocalUDPAddress: :8189
 webrtcLocalTCPAddress: :8189

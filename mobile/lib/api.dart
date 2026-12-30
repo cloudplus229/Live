@@ -110,6 +110,8 @@ class Api {
       post('/api/auth/register', {'username': username, 'displayName': displayName, 'password': password, 'birthDate': birthDate});
   Future<void> logout() => post('/api/auth/logout');
   Future<void> rename(String displayName) => post('/api/me', {'displayName': displayName});
+  Future<void> sendAvatar(Uint8List jpeg) => postJpeg('/api/me/avatar', jpeg);
+  Future<void> removeAvatar() => delete('/api/me/avatar');
   Future<Wallet> claimTrial() async => Wallet.fromJson((await post('/api/wallet/trial'))['wallet']);
 
   // ห้อง

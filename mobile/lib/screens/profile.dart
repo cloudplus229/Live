@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import '../api.dart';
+import '../jpeg.dart';
 import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
@@ -30,9 +32,10 @@ class ProfileView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Center(child: Avatar(me.displayName, size: 112)),
+                Center(child: AvatarPicker(me)),
                 const SizedBox(height: 10),
                 Text(me.displayName, textAlign: TextAlign.center, style: Theme.of(context).textTheme.headlineMedium),
+                _Username(me.username),
                 Text('Level ${number(me.level)}', textAlign: TextAlign.center),
                 const SizedBox(height: 20),
                 Row(
@@ -80,6 +83,126 @@ class ProfileView extends StatelessWidget {
         ),
       ],
     ),
+  );
+}
+
+/// แตะรูปเพื่อเปลี่ยน ในหน้าตั้งค่ามีปุ่มลบด้วยเหมือนเว็บ
+class AvatarPicker extends StatefulWidget {
+  const AvatarPicker(this.me, {super.key, this.removable = false});
+  final Me me;
+  final bool removable;
+
+  @override
+  State<AvatarPicker> createState() => _AvatarPickerState();
+}
+
+class _AvatarPickerState extends State<AvatarPicker> {
+  bool _busy = false;
+  String? _error;
+
+  Future<void> _run(Future<void> Function() save) async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await save();
+      await app.refresh();
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _pick() async {
+    final photo = await pickPhoto(size: 512, square: true);
+    if (photo != null) await app.api.sendAvatar(photo);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final me = widget.me;
+    return Column(
+      children: [
+        Semantics(
+          button: true,
+          label: me.avatar == null ? 'เพิ่มรูปโปรไฟล์' : 'เปลี่ยนรูปโปรไฟล์',
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: _busy ? null : () => _run(_pick),
+            child: Stack(
+              children: [
+                Avatar(me.displayName, image: me.avatar, size: 112),
+                const Positioned(
+                  right: 0,
+                  bottom: 0,
+                  child: CircleAvatar(
+                    radius: 16,
+                    backgroundColor: C.coral,
+                    child: Icon(Icons.edit_rounded, size: 16, color: C.ink),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        if (widget.removable && me.avatar != null) TextButton(onPressed: _busy ? null : () => _run(app.api.removeAvatar), child: const Text('ลบรูป')),
+        if (_error != null) ErrorLine(_error!),
+      ],
+    );
+  }
+}
+
+/// แสดงแบบมี @ แต่คัดลอกแบบไม่มี วางในช่องเข้าสู่ระบบได้เลย
+class _Username extends StatefulWidget {
+  const _Username(this.username);
+  final String username;
+
+  @override
+  State<_Username> createState() => _UsernameState();
+}
+
+class _UsernameState extends State<_Username> {
+  Timer? _timer;
+  bool _copied = false;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copy() async {
+    try {
+      await Clipboard.setData(ClipboardData(text: widget.username));
+    } on PlatformException {
+      if (mounted) _say(context, 'คัดลอกไม่ได้');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _copied = true);
+    _timer?.cancel();
+    _timer = Timer(const Duration(milliseconds: 2500), () => setState(() => _copied = false));
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Flexible(
+        child: Text(
+          '@${widget.username}',
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: C.muted),
+        ),
+      ),
+      TextButton.icon(
+        onPressed: _copy,
+        icon: Icon(_copied ? Icons.check_rounded : Icons.copy_rounded, size: 16),
+        label: Text(_copied ? 'คัดลอกแล้ว' : 'คัดลอก', semanticsLabel: _copied ? 'คัดลอกชื่อผู้ใช้แล้ว' : 'คัดลอกชื่อผู้ใช้'),
+      ),
+    ],
   );
 }
 
@@ -153,7 +276,7 @@ class _CoinsScreenState extends State<CoinsScreen> {
             const SizedBox(height: 12),
             if (_error != null) ErrorLine(_error!),
             if (wallet.trialReady)
-              FilledButton(onPressed: _busy ? null : _claim, child: const Text('รับฟรี 1,000 เหรียญ'))
+              FilledButton(onPressed: _busy ? null : _claim, child: const Text('รับฟรี $trialCoins เหรียญ'))
             else
               Text('รับเหรียญทดลองได้วันละครั้ง กลับมารับใหม่พรุ่งนี้', style: Theme.of(context).textTheme.bodySmall),
           ],
@@ -208,6 +331,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
     body: ListView(
       padding: const EdgeInsets.all(20),
       children: [
+        ListenableBuilder(
+          listenable: app,
+          builder: (_, _) => switch (app.me) {
+            final me? => Center(child: AvatarPicker(me, removable: true)),
+            null => const SizedBox.shrink(),
+          },
+        ),
+        const SizedBox(height: 20),
         TextField(
           controller: _name,
           maxLength: maxNameLength,

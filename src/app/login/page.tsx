@@ -1,11 +1,13 @@
 import { redirect } from "next/navigation";
 import { LoginForm } from "@/components/login-form";
+import { env } from "@/lib/env";
+import { googleError } from "@/lib/google";
 import { currentUser } from "@/lib/session";
+import { safeNext } from "@/lib/validate";
 
-export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
-  // รับเฉพาะปลายทางที่รู้จัก เพื่อไม่ให้ลิงก์พาออกไปเว็บอื่น
-  const wanted = (await searchParams).next ?? "";
-  const next = ["/go-live", "/me", "/level", "/timeline", "/admin"].includes(wanted) || /^\/room\/[0-9a-f-]{36}$/.test(wanted) ? wanted : "/";
+export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
+  const params = await searchParams;
+  const next = safeNext(params.next);
   if (await currentUser()) redirect(next);
-  return <LoginForm next={next} />;
+  return <LoginForm next={next} google={!!env.google} initialError={googleError(params.error)} />;
 }

@@ -14,18 +14,28 @@ export function parseDisplayName(input: Record<string, unknown>): string {
   return displayName;
 }
 
-export function parseRegistration(input: Record<string, unknown>, today = new Date()) {
+/** รับเฉพาะปลายทางที่รู้จัก เพื่อไม่ให้ลิงก์พาออกไปเว็บอื่น */
+export function safeNext(wanted: unknown): string {
+  return typeof wanted === "string" && (["/go-live", "/me", "/level", "/timeline", "/admin"].includes(wanted) || /^\/room\/[0-9a-f-]{36}$/.test(wanted)) ? wanted : "/";
+}
+
+export function parseProfile(input: Record<string, unknown>, today = new Date()) {
   const username = text(input.username);
-  const password = typeof input.password === "string" ? input.password : "";
   const birthDate = text(input.birthDate);
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) throw new InputError("ชื่อผู้ใช้ต้องเป็นอังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว");
   const displayName = parseDisplayName(input);
-  if (password.length < 8 || password.length > 200) throw new InputError("รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร");
   const born = /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? new Date(`${birthDate}T00:00:00Z`) : null;
   if (!born || Number.isNaN(born.getTime()) || born.toISOString().slice(0, 10) !== birthDate || born > today || born.getUTCFullYear() < 1900) {
     throw new InputError("วันเกิดไม่ถูกต้อง");
   }
-  return { username, displayName, password, birthDate };
+  return { username, displayName, birthDate };
+}
+
+export function parseRegistration(input: Record<string, unknown>, today = new Date()) {
+  const profile = parseProfile(input, today);
+  const password = typeof input.password === "string" ? input.password : "";
+  if (password.length < 8 || password.length > 200) throw new InputError("รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร");
+  return { ...profile, password };
 }
 
 export function parseRoom(input: Record<string, unknown>) {

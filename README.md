@@ -30,10 +30,31 @@
 
 ### โปรไฟล์
 
-- บนโทรศัพท์แสดงรูป ชื่อ Level และสามช่อง กดช่องเหรียญเพื่อดูเพชรและรับเหรียญทดลอง ชื่อผู้ใช้ การเปลี่ยนชื่อที่แสดง และทางเข้าหลังบ้านอยู่ในตั้งค่า
+- บนโทรศัพท์แสดงรูป ชื่อ ชื่อผู้ใช้พร้อมปุ่มคัดลอก Level และสามช่อง กดช่องเหรียญเพื่อดูเพชรและรับเหรียญทดลอง การเปลี่ยนชื่อที่แสดง และทางเข้าหลังบ้านอยู่ในตั้งค่า
 - รูปโปรไฟล์กดที่รูปเพื่อเปลี่ยน ลบได้ในตั้งค่า เบราว์เซอร์ตัดเป็นสี่เหลี่ยมจัตุรัส 512px ก่อนส่ง เก็บในตาราง `user_avatars` จึงใช้ได้กับเว็บทุกเครื่อง
 - Level คิดจากเหรียญที่ใช้ส่งของขวัญสะสม แก้เกณฑ์ที่ `src/lib/level.ts`
 - เลขเวอร์ชันมาจาก `package.json`
+
+### เข้าสู่ระบบด้วย Google
+
+ไม่บังคับ ปุ่มแสดงเมื่อตั้ง `GOOGLE_CLIENT_ID` และ `GOOGLE_CLIENT_SECRET` ครบทั้งสองค่า ชื่อผู้ใช้และรหัสผ่านยังใช้ได้ตามเดิม
+
+- คนที่เข้าด้วย Google ครั้งแรกต้องตั้งชื่อผู้ใช้และใส่วันเกิดก่อน สมาชิกเดิมเชื่อม Google ได้ในหน้าตั้งค่า ระบบไม่จับคู่บัญชีให้เอง เพราะไม่มีอีเมลของสมาชิกเดิม
+- เก็บเฉพาะรหัสประจำบัญชี Google (`users.google_sub`) และไม่ขออีเมล ขั้นตอนระหว่างทางเก็บในคุกกี้ จึงใช้กับเว็บหลายเครื่องได้
+- Google ไม่ยอมให้เข้าสู่ระบบจากเบราว์เซอร์ที่ฝังในแอปอื่น ผู้ใช้ต้องเปิดเว็บใน Chrome หรือ Safari
+
+วิธีเปิดใช้
+
+1. เปิด https://console.cloud.google.com/auth/overview สร้างโปรเจกต์ แล้วกด **Get started** ใส่ชื่อแอปและอีเมล เลือก Audience เป็น **External**
+2. เปิดหน้า **Clients** กด **Create client** เลือก **Web application** ใส่ช่อง **Authorized redirect URIs** เป็น `https://<โดเมน>/api/auth/google/callback` ให้ตรงทุกตัวอักษร (ในเครื่องพัฒนาใช้ `http://localhost:3000/api/auth/google/callback`)
+3. คัดลอก Client ID และ Client secret ทันที เพราะ Google แสดง secret ครั้งเดียว
+4. หน้า **Audience** กด **Publish app** ให้สถานะเป็น In production
+5. ใส่สองค่านี้ใน `.env` ของเครื่อง `web` ทุกเครื่องให้เหมือนกัน แล้วรัน `docker compose up -d` ที่เครื่องนั้น
+
+   ```sh
+   GOOGLE_CLIENT_ID=...
+   GOOGLE_CLIENT_SECRET=...
+   ```
 
 ### หน้าดูไลฟ์บนคอม
 
@@ -123,7 +144,7 @@ npm run dev
    docker compose up -d --build
    ```
 
-อัปเดตด้วย `git pull && docker compose up -d --build` สำรองฐานข้อมูลด้วย `docker compose exec db pg_dump -U live live > backup.sql`
+อัปเดตด้วย `git pull && docker compose up -d --build` ถ้า `deploy/mediamtx.yml` เปลี่ยน ให้สั่ง `docker compose up -d --force-recreate media` ที่เครื่องวิดีโอทุกเครื่องหลัง `git pull` ด้วย ไลฟ์ที่ค้างอยู่จะหลุดแล้วต่อกลับเอง สำรองฐานข้อมูลด้วย `docker compose exec db pg_dump -U live live > backup.sql`
 
 ### ความจุ
 
@@ -175,6 +196,13 @@ npm run dev
 npm run typecheck
 npm test
 npm run test:e2e   # ต้องเปิดระบบในเครื่องไว้ก่อน และตั้ง DATABASE_URL ถ้าไม่ใช่ค่าใน .env.example
+```
+
+`e2e/google.spec.ts` ข้ามไปถ้าไม่ได้เปิดเว็บกับ Google จำลอง
+
+```sh
+GOOGLE_CLIENT_ID=fake-client GOOGLE_CLIENT_SECRET=fake-secret NODE_OPTIONS="--import ./e2e/fake-google.mjs" npm run dev
+FAKE_GOOGLE=1 npx playwright test google
 ```
 
 ทดสอบแบบหลายเครื่อง จำลองเว็บ 2 เครื่องและวิดีโอ 3 เครื่องบน Linux เครื่องเดียว

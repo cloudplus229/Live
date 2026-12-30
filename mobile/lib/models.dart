@@ -10,6 +10,7 @@ const categories = ['ดนตรี', 'พูดคุย', 'เกม', 'อ�
 const maxTitleLength = 50;
 const maxChatLength = 200;
 const maxNameLength = 30;
+const trialCoins = 10;
 
 class Room {
   Room.fromJson(Json j)
@@ -23,6 +24,7 @@ class Room {
       diamonds = _int(j['diamonds']),
       hostId = j['hostId'],
       hostName = j['hostName'],
+      hostAvatar = j['hostAvatar'],
       startedAt = _time(j['startedAt']),
       endedAt = _time(j['endedAt']),
       source = j['source'],
@@ -34,6 +36,7 @@ class Room {
   final int viewers, peakViewers, diamonds;
   final DateTime? startedAt, endedAt;
   final int? coverAt;
+  final String? hostAvatar;
 
   bool get ended => status == 'ended';
   bool get obs => source == 'obs';
@@ -53,6 +56,7 @@ class Me {
     : id = j['id'],
       username = j['username'],
       displayName = j['displayName'],
+      avatar = j['avatar'],
       canHost = j['canHost'],
       wallet = Wallet.fromJson(j['wallet']),
       followers = _int(j['followers']),
@@ -60,6 +64,9 @@ class Me {
       level = _int(j['level']),
       liveRoom = j['liveRoom'] == null ? null : Room.fromJson(j['liveRoom']);
   final String id, username, displayName;
+
+  /// ที่อยู่รูปโปรไฟล์ เป็น null เมื่อยังไม่ได้ใส่รูป
+  final String? avatar;
   final bool canHost;
   final Wallet wallet;
   final int followers, following, level;
@@ -78,6 +85,7 @@ class GiftEvent {
   GiftEvent.fromJson(Json j)
     : id = j['id'],
       sender = j['sender'],
+      avatar = j['avatar'],
       name = j['name'],
       image = j['image'],
       animation = j['animation'],
@@ -86,7 +94,7 @@ class GiftEvent {
       roomDiamonds = _int(j['roomDiamonds']),
       chatId = _int(j['chatId']);
   final String id, sender, name, image, effect;
-  final String? animation;
+  final String? animation, avatar;
   final int quantity, roomDiamonds, chatId;
 
   /// เอฟเฟกต์เต็มจอเล่นทีละชิ้น เพื่อไม่ให้บังกันเอง
@@ -103,12 +111,14 @@ class ChatMessage {
   ChatMessage.fromJson(Json j)
     : id = _int(j['id']),
       name = j['name'],
+      avatar = j['avatar'],
       text = j['text'],
       host = j['host'],
       gift = j['gift'] == null ? null : ChatGift(j['gift']['name'], j['gift']['image'], _int(j['gift']['quantity']));
-  ChatMessage.ofGift(GiftEvent e) : id = e.chatId, name = e.sender, text = '', host = false, gift = ChatGift(e.name, e.image, e.quantity);
+  ChatMessage.ofGift(GiftEvent e) : id = e.chatId, name = e.sender, avatar = e.avatar, text = '', host = false, gift = ChatGift(e.name, e.image, e.quantity);
   final int id;
   final String name, text;
+  final String? avatar;
   final bool host;
   final ChatGift? gift;
 }
@@ -128,8 +138,9 @@ class ReceivedGift {
 }
 
 class Supporter {
-  Supporter.fromJson(Json j) : name = j['name'], coins = _int(j['coins']);
+  Supporter.fromJson(Json j) : name = j['name'], avatar = j['avatar'], coins = _int(j['coins']);
   final String name;
+  final String? avatar;
   final int coins;
 }
 

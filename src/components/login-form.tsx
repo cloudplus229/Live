@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { message, request } from "@/lib/client";
 import { TRIAL_COINS } from "@/lib/validate";
+import { GoogleButton } from "./google-button";
 import { Icon } from "./icons";
+import { BirthDateField, DisplayNameField, UsernameField } from "./login-fields";
 import { LoginScene } from "./login-scene";
 import "./login.css";
 
@@ -15,12 +17,12 @@ function purpose(next: string) {
   return "แล้วไปดูว่าคนที่ติดตามกำลังไลฟ์อะไรอยู่";
 }
 
-export function LoginForm({ next }: { next: string }) {
+export function LoginForm({ next, google, initialError = "" }: { next: string; google: boolean; initialError?: string }) {
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [shown, setShown] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(initialError);
 
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -52,18 +54,15 @@ export function LoginForm({ next }: { next: string }) {
             <h1>{creating ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</h1>
             <p className="muted">{creating ? `สมัครฟรี รับ ${TRIAL_COINS} เหรียญทดลองไว้ส่งของขวัญ` : purpose(next)}</p>
           </header>
+          {google && (
+            <>
+              <GoogleButton href={`/api/auth/google?${new URLSearchParams({ next })}`}>ดำเนินการต่อด้วย Google</GoogleButton>
+              <p className="login-or">หรือ</p>
+            </>
+          )}
           <form className="form" onSubmit={submit}>
-            <div className="field">
-              <label htmlFor="username">ชื่อผู้ใช้</label>
-              <input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} required minLength={3} maxLength={20} pattern="[a-zA-Z0-9_]+" title="อังกฤษ ตัวเลข หรือ _" aria-describedby={creating ? "username-hint" : undefined} />
-              {creating && <p id="username-hint" className="hint">อังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว</p>}
-            </div>
-            {creating && (
-              <div className="field">
-                <label htmlFor="displayName">ชื่อที่แสดง</label>
-                <input id="displayName" name="displayName" autoComplete="nickname" required maxLength={30} />
-              </div>
-            )}
+            <UsernameField creating={creating} />
+            {creating && <DisplayNameField />}
             <div className="field">
               <label htmlFor="password">รหัสผ่าน</label>
               <div className="password">
@@ -72,13 +71,7 @@ export function LoginForm({ next }: { next: string }) {
               </div>
               {creating && <p id="password-hint" className="hint">อย่างน้อย 8 ตัวอักษร</p>}
             </div>
-            {creating && (
-              <div className="field">
-                <label htmlFor="birthDate">วันเกิด</label>
-                <input id="birthDate" name="birthDate" type="date" autoComplete="bday" required aria-describedby="birth-hint" />
-                <p id="birth-hint" className="hint">ต้องอายุ 18 ปีขึ้นไปจึงจะไลฟ์และส่งของขวัญได้</p>
-              </div>
-            )}
+            {creating && <BirthDateField />}
             {error && <p className="login-error" role="alert">{error}</p>}
             <button className="primary" disabled={busy}>{busy ? "รอสักครู่" : creating ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</button>
           </form>

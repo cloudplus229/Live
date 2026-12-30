@@ -2,7 +2,6 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -181,16 +180,14 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
 
   Future<void> _pickCover() async {
     try {
-      final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1920, maxHeight: 1920, requestFullMetadata: false);
-      if (file == null) return;
-      final jpeg = await toCover(await file.readAsBytes(), size: 960);
-      if (_gone) return;
+      final jpeg = await pickPhoto(size: 960);
+      if (jpeg == null || _gone) return;
       setState(() {
-        if (jpeg != null) _cover = jpeg;
-        _error = jpeg == null ? 'เปิดรูปนี้ไม่ได้ ลองใช้รูป JPEG หรือ PNG' : null;
+        _cover = jpeg;
+        _error = null;
       });
-    } on PlatformException {
-      if (!_gone) setState(() => _error = 'เปิดคลังรูปไม่ได้ อนุญาตรูปภาพให้ Live ในการตั้งค่าเครื่อง');
+    } catch (e) {
+      if (!_gone) setState(() => _error = errorText(e));
     }
   }
 
@@ -284,7 +281,7 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
       final track = _media?.getVideoTracks().firstOrNull;
       if (track == null || !_camera || _away || _phase != _Phase.live) return;
       try {
-        final jpeg = await toCover((await track.captureFrame()).asUint8List(), size: 640);
+        final jpeg = await toJpeg((await track.captureFrame()).asUint8List(), size: 640);
         if (jpeg != null) await app.api.sendCover(id, jpeg, custom: false);
       } catch (e) {
         debugPrint('ส่งภาพปกไม่ได้: $e');
@@ -593,7 +590,11 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
                   StatRow('เวลาไลฟ์', room.startedAt == null ? '00:00' : clock((room.endedAt ?? DateTime.now()).difference(room.startedAt!))),
                   StatRow('ผู้ชมพร้อมกันสูงสุด', '${number(room.peakViewers)} คน'),
                   StatRow('เพชรที่ได้รับ', number(room.diamonds)),
-                  if (_supporters.isNotEmpty) ...[const SizedBox(height: 18), Text('ผู้สนับสนุนสูงสุด', style: heading), for (final s in _supporters) StatRow(s.name, '${number(s.coins)} เหรียญ')],
+                  if (_supporters.isNotEmpty) ...[
+                    const SizedBox(height: 18),
+                    Text('ผู้สนับสนุนสูงสุด', style: heading),
+                    for (final s in _supporters) StatRow(s.name, '${number(s.coins)} เหรียญ', leading: Avatar(s.name, image: s.avatar, size: 32)),
+                  ],
                   if (room.diamonds > 0) ...[const SizedBox(height: 18), Text('ของขวัญที่ได้รับ', style: heading), ReceivedGifts(room.id)],
                 ],
               ),
