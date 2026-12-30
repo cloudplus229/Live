@@ -24,7 +24,7 @@ export function Featured({ rooms }: { rooms: Room[] }) {
   // จำห้องที่กำลังแสดงไว้ เพื่อไม่ให้สลับเองเมื่ออันดับเปลี่ยน
   useEffect(() => setChosen(room.id), [room.id]);
 
-  // แท็บที่ซ่อนอยู่ไม่ควรใช้เน็ตและไม่ควรนับเป็นผู้ชม
+  // แท็บที่ซ่อนอยู่ไม่ควรใช้เน็ต
   useEffect(() => {
     const update = () => setVisible(document.visibilityState === "visible");
     update();
@@ -40,14 +40,17 @@ export function Featured({ rooms }: { rooms: Room[] }) {
     window.addEventListener("pagehide", leave);
     // รอสักครู่ก่อนต่อ เผื่อผู้ใช้กำลังกดเลื่อนผ่านหลายห้อง
     const timer = setTimeout(() => {
-      void keepWatching(room.id, control.signal, {
-        stream: (stream) => {
+      const on = {
+        stream: (stream: MediaStream) => {
           element.srcObject = stream;
+          // เบราว์เซอร์ยอมให้เล่นเองเฉพาะเมื่อไม่มีเสียง
+          element.muted = true;
           void element.play().catch(() => {});
         },
-        hasVideo: (has) => setSoundOnly(!has),
+        hasVideo: (has: boolean) => setSoundOnly(!has),
         retry: () => setPlaying(false),
-      });
+      };
+      void keepWatching(room.id, control.signal, on, "peek");
     }, 400);
     return () => {
       clearTimeout(timer);

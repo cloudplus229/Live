@@ -153,12 +153,12 @@ type Watching = {
   hasVideo?: (hasVideo: boolean) => void;
 };
 
-/** ดูห้องและต่อใหม่ไปเรื่อย ๆ จนกว่า signal จะยกเลิก */
-export async function keepWatching(roomId: string, signal: AbortSignal, on: Watching, preview = false): Promise<void> {
+/** ดูห้องและต่อใหม่ไปเรื่อย ๆ จนกว่า signal จะยกเลิก uncounted คือดูโดยไม่นับเป็นผู้ชม ความหมายอยู่ที่ MediaAction */
+export async function keepWatching(roomId: string, signal: AbortSignal, on: Watching, uncounted?: "preview" | "peek"): Promise<void> {
   let tcp = false;
   while (!signal.aborted) {
     try {
-      const access = await request<{ url: string; token: string }>(`/api/rooms/${roomId}/join${preview ? "?preview=1" : ""}`, {});
+      const access = await request<{ url: string; token: string }>(`/api/rooms/${roomId}/join${uncounted ? `?${uncounted}=1` : ""}`, {});
       const link = await watch(access.url, access.token, signal, tcp);
       let ended = false;
       const lost = new Promise<void>((resolve) => {

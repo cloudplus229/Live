@@ -32,7 +32,12 @@ test("ภาพปกมาจากไลฟ์จริง และติด�
     await expect(featured.getByRole("link", { name: title })).toBeVisible({ timeout: 500 });
   }).toPass({ timeout: 15_000 });
   await expect.poll(() => featured.locator("video").evaluate((v: HTMLVideoElement) => v.getVideoPlaybackQuality().totalVideoFrames), { timeout: 20_000 }).toBeGreaterThan(5);
-  // ไลฟ์เด่นนับเป็นผู้ชม ถ้าเปิดค้างไว้จะไปเพิ่มจำนวนผู้ชมในการทดสอบอื่น
+  expect(await featured.locator("video").evaluate((v: HTMLVideoElement) => v.muted)).toBe(true);
+  // เห็นไลฟ์จากหน้าแรกยังไม่ใช่ผู้ชม รอให้เกินรอบอัปเดตจำนวนผู้ชมก่อนดู
+  await fan.waitForTimeout(9000);
+  await expect(page.getByLabel("จำนวนผู้ชม", { exact: true })).toHaveText("0");
+  await featured.getByRole("link", { name: title }).click();
+  await expect(page.getByLabel("จำนวนผู้ชม", { exact: true })).toHaveText("1", { timeout: 15_000 });
   await fan.close();
 
   await page.getByRole("button", { name: "จบไลฟ์" }).click();

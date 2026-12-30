@@ -1,7 +1,7 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 
-/** preview คือผู้ไลฟ์ดูภาพของตัวเอง */
-export type MediaAction = "publish" | "read" | "preview";
+/** preview คือผู้ไลฟ์ดูภาพของตัวเอง peek คือไลฟ์เด่นบนหน้าแรก ทั้งสองแบบไม่นับเป็นผู้ชม */
+export type MediaAction = "publish" | "read" | "preview" | "peek";
 const LIFETIME_SECONDS = 60; // ใช้ตอนเริ่มต่อเท่านั้น ต่อติดแล้วหมดอายุก็ไม่หลุด
 
 export function safeEqual(a: string, b: string): boolean {
