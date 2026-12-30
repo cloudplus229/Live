@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { goLive, newPage, register, unique } from "./helpers";
+import { fund, goLive, newPage, register, unique } from "./helpers";
 
 const chat = (page: Page) => page.getByRole("log", { name: "แชต" });
 async function say(page: Page, text: string) {
@@ -89,6 +89,7 @@ test("เอฟเฟกต์ของขวัญขึ้นทุกจอ �
   await goLive(page, title);
   const fan = await newPage(browser);
   await register(fan, { name: "ต้นข้าว" });
+  await fund(fan);
   const id = await openRoom(fan, title);
   const guest = await newPage(browser);
   await guest.goto(`/room/${id}`);

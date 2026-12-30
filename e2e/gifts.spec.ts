@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { goLive, newPage, register, unique } from "./helpers";
+import { fund, goLive, newPage, register, unique } from "./helpers";
 
 test("ส่งของขวัญแล้วทุกจอเห็นพร้อมกัน ผู้ไลฟ์เห็นยอดและผู้สนับสนุน", async ({ page, browser }) => {
   const title = `ของขวัญ ${unique()}`;
@@ -17,6 +17,7 @@ test("ส่งของขวัญแล้วทุกจอเห็นพ�
 
   const fan = await newPage(browser);
   await register(fan, { name: "ต้นข้าว" });
+  await fund(fan);
   await fan.goto(guest.url());
   await fan.getByRole("button", { name: "เลือกของขวัญ" }).click();
   await expect(fan.getByLabel("เหรียญคงเหลือ")).toHaveText("1,000");
@@ -67,6 +68,7 @@ test("กดซ้ำไม่หักซ้ำ ส่งพร้อมกั�
   await goLive(page, title);
   const fan = await newPage(browser);
   await register(fan);
+  await fund(fan);
   await fan.goto("/");
   const link = await fan.getByRole("link", { name: title }).getAttribute("href", { timeout: 15_000 });
   const url = `/api/rooms/${link!.split("/").at(-1)}/gifts`;

@@ -51,6 +51,8 @@ test("ผู้ชมสามคนกระจายไปสามเคร�
   // ส่งผ่านเว็บทีละเครื่องโดยตรง ทุกจอต้องเห็นทั้งสองครั้งไม่ว่าต่ออยู่กับเครื่องไหน
   const fan = await newPage(browser);
   await register(fan, { name: "ต้นข้าว" });
+  // เหรียญทดลองไม่พอส่งสองชิ้น ฐานข้อมูลนี้ใช้ทดสอบเท่านั้นจึงแก้ยอดตรง ๆ ได้
+  sql("UPDATE wallets SET coins = 1000 WHERE user_id = (SELECT id FROM users ORDER BY created_at DESC LIMIT 1)");
   const cookie = (await fan.context().cookies()).map((c) => `${c.name}=${c.value}`).join("; ");
   for (const [web, giftId, name] of [["172.30.0.21", "mango", "มะม่วง"], ["172.30.0.22", "coffee", "กาแฟเย็น"]]) {
     const sent = await fetch(`http://${web}:3000/api/rooms/${id}/gifts`, {
