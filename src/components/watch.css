@@ -23,7 +23,7 @@
   .watch.no-bar { --bar: 0px; }
   .watch.over { --side: 0px; column-gap: 0; }
   .watch::before, .watch:not(.over)::after { content: ""; grid-row: 1 / -1; border-radius: 12px; }
-  .watch::before { grid-column: 1; margin-bottom: var(--bar); background: #0f0826; }
+  .watch::before { grid-column: 1; margin-bottom: var(--bar); background: #061528; }
   .watch::after { grid-column: 2; background: var(--panel); }
   .watch .light { color: var(--text); }
   .watch > video { position: static; grid-column: 1; grid-row: 1 / -1; min-height: 0; height: calc(100% - var(--bar)); border-radius: 12px; object-fit: contain; }
@@ -51,7 +51,7 @@
   .watch .chat-log:empty { display: block; color: var(--muted); font-size: 14px; }
   .watch .chat-log:empty::before { content: "ยังไม่มีข้อความ"; }
   .watch .chat-log > p { position: relative; width: 100%; min-height: 36px; padding: 0 0 0 38px; font-weight: 400; text-shadow: none; }
-  .watch .chat-log > p::before { content: attr(data-initial); position: absolute; left: 0; top: 4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--mango); color: var(--ink); font-size: 13px; font-weight: 700; }
+  .watch .chat-log > p::before { content: attr(data-initial); position: absolute; left: 0; top: 4px; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 14px; background: var(--avatar); color: var(--ink); font-size: 13px; font-weight: 700; }
   .watch .chat-log .avatar { display: block; position: absolute; left: 0; top: 4px; width: 28px; height: 28px; }
   .watch .chat-log strong { color: var(--muted); }
   .watch .chat-log strong::after { content: "\a"; white-space: pre; }
