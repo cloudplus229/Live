@@ -30,10 +30,10 @@ class RoomFeed extends StatefulWidget {
 
 class _RoomFeedState extends State<RoomFeed> with WidgetsBindingObserver {
   var _messages = <ChatMessage>[];
-  final _banners = ShowQueue<GiftEvent>(atOnce: 3, show: const Duration(milliseconds: 3500), maxWaiting: 200);
+  final _banners = ShowQueue<GiftEvent>(atOnce: 3, show: (_) => const Duration(milliseconds: 3500), maxWaiting: 200);
   // เอฟเฟกต์เป็นของประกอบ คิวจึงสั้น ไม่ให้เล่นค้างนานหลังคนส่งรัว ๆ
-  final _small = ShowQueue<GiftEvent>(atOnce: 3, show: floatTime, maxWaiting: 10);
-  final _big = ShowQueue<GiftEvent>(atOnce: 1, show: bigTime, maxWaiting: 20);
+  final _small = ShowQueue<GiftEvent>(atOnce: 3, show: effectTime, maxWaiting: 10);
+  final _big = ShowQueue<GiftEvent>(atOnce: 1, show: effectTime, maxWaiting: 20);
   StreamSubscription<String>? _events;
   Timer? _retry;
   bool _away = false;

@@ -351,10 +351,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ListenableBuilder(
           listenable: app,
           builder: (_, _) => switch (app.me?.contact) {
-            final contact? => Padding(
-              padding: const EdgeInsets.only(bottom: 20),
-              child: ContactForm(contact),
-            ),
+            final contact? => Padding(padding: const EdgeInsets.only(bottom: 20), child: ContactForm(contact)),
             null => const SizedBox.shrink(),
           },
         ),

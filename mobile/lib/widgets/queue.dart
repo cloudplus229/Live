@@ -6,7 +6,7 @@ import 'package:flutter/foundation.dart';
 class ShowQueue<T> extends ValueNotifier<List<T>> {
   ShowQueue({required this.atOnce, required this.show, required this.maxWaiting}) : super(const []);
   final int atOnce, maxWaiting;
-  final Duration show;
+  final Duration Function(T item) show;
   final _waiting = <T>[];
   final _timers = <Timer>{};
 
@@ -20,7 +20,7 @@ class ShowQueue<T> extends ValueNotifier<List<T>> {
       final item = _waiting.removeAt(0);
       value = [...value, item];
       late final Timer timer;
-      timer = Timer(show, () {
+      timer = Timer(show(item), () {
         _timers.remove(timer);
         value = [...value]..remove(item);
         _next();
