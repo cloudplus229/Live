@@ -16,7 +16,7 @@ export function parseDisplayName(input: Record<string, unknown>): string {
 
 /** รับเฉพาะปลายทางที่รู้จัก เพื่อไม่ให้ลิงก์พาออกไปเว็บอื่น */
 export function safeNext(wanted: unknown): string {
-  return typeof wanted === "string" && (["/go-live", "/me", "/admin"].includes(wanted) || /^\/room\/[0-9a-f-]{36}$/.test(wanted)) ? wanted : "/";
+  return typeof wanted === "string" && (["/go-live", "/me", "/level", "/timeline", "/admin"].includes(wanted) || /^\/room\/[0-9a-f-]{36}$/.test(wanted)) ? wanted : "/";
 }
 
 export function parseProfile(input: Record<string, unknown>, today = new Date()) {
@@ -69,6 +69,22 @@ export function parseChat(input: Record<string, unknown>): string {
   return body;
 }
 
+export const MAX_POST_LENGTH = 500;
+
+/** เก็บการขึ้นบรรทัดใหม่ไว้ แต่เว้นว่างติดกันได้ไม่เกินหนึ่งบรรทัด */
+export function parsePost(value: unknown, hasImage: boolean): string {
+  const body = text(value)
+    .replace(/\r\n?/g, "\n")
+    .replace(/[\u202a-\u202e\u2066-\u2069]/g, "")
+    .replace(/[^\P{Cc}\n]+/gu, " ")
+    .replace(/\n\s*\n/g, "\n\n")
+    .trim();
+  if (body.length > MAX_POST_LENGTH) throw new InputError(`โพสต์ต้องยาวไม่เกิน ${MAX_POST_LENGTH} ตัวอักษร`);
+  if (/[\p{L}\p{N}\p{P}\p{S}]/u.test(body)) return body;
+  if (!hasImage) throw new InputError("พิมพ์ข้อความหรือเลือกรูปก่อน");
+  return "";
+}
+
 export function ageOn(birthDate: string, today = new Date()): number {
   const [y, m, d] = birthDate.split("-").map(Number);
   const had = today.getUTCMonth() + 1 > m || (today.getUTCMonth() + 1 === m && today.getUTCDate() >= d);
@@ -107,4 +123,16 @@ export function parseCoins(input: Record<string, unknown>) {
   if (note.length < 1 || note.length > 200) throw new InputError("ใส่เหตุผลหรือเลขอ้างอิง ไม่เกิน 200 ตัวอักษร");
   if (!isUuid(key)) throw new InputError("ข้อมูลไม่ถูกต้อง");
   return { amount, note, key };
+}
+
+export type BannerInput = { title: string; link: string | null };
+
+/** ลิงก์ต้องเป็นหน้าในเว็บนี้หรือ https เท่านั้น กัน javascript: และ //เว็บอื่น */
+export function parseBanner(input: Record<string, unknown>): BannerInput {
+  const title = text(input.title);
+  const link = text(input.link);
+  if (title.length < 1 || title.length > 80) throw new InputError("ข้อความบนภาพต้องยาว 1 ถึง 80 ตัวอักษร");
+  const ok = link === "" || (link.length <= 500 && (/^\/(?![/\\])[^\s\\]*$/.test(link) || (/^https:\/\/[^\s\\]+$/.test(link) && URL.canParse(link))));
+  if (!ok) throw new InputError("ลิงก์ต้องขึ้นต้นด้วย / หรือ https://");
+  return { title, link: link || null };
 }

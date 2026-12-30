@@ -13,7 +13,7 @@ export async function requireAdmin(): Promise<User> {
   return user;
 }
 
-type ActionName = "coins" | "host_on" | "host_off" | "ban" | "unban" | "gift_create" | "gift_update" | "settings" | "admin_grant" | "admin_revoke";
+type ActionName = "coins" | "host_on" | "host_off" | "ban" | "unban" | "gift_create" | "gift_update" | "settings" | "banner_add" | "banner_delete" | "post_delete" | "admin_grant" | "admin_revoke";
 type NewAction = { id?: string; adminId: string; action: ActionName; userId?: string; giftId?: string; detail?: Record<string, unknown> };
 
 /** ต้องเรียกในธุรกรรมเดียวกับสิ่งที่ทำ บันทึกกับผลจริงจึงตรงกันเสมอ */

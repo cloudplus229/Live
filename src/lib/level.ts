@@ -6,7 +6,12 @@ const COINS_FOR_LEVEL_2 = 100;
 /** ระดับคิดจากเหรียญที่ใช้ส่งของขวัญทั้งหมด แก้เกณฑ์ที่นี่ที่เดียว ไม่ได้เก็บระดับไว้ในฐานข้อมูล */
 export const levelFor = (coinsSent: number) => Math.floor(Math.sqrt(coinsSent / COINS_FOR_LEVEL_2)) + 1;
 
-export async function getLevel(userId: string): Promise<number> {
+/** เหรียญสะสมขั้นต่ำของระดับนี้ */
+export const coinsFor = (level: number) => (level - 1) ** 2 * COINS_FOR_LEVEL_2;
+
+export async function coinsSent(userId: string): Promise<number> {
   const [{ coins }] = await query<{ coins: number }>("SELECT coalesce(sum(coins), 0)::float8 AS coins FROM gift_sends WHERE sender_id = $1", [userId]);
-  return levelFor(coins);
+  return coins;
 }
+
+export const getLevel = async (userId: string) => levelFor(await coinsSent(userId));
