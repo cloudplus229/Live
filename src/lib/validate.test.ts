@@ -1,11 +1,19 @@
 import { expect, test } from "vitest";
-import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseGift, parseGiftInput, parsePost, parseRegistration, parseRoom } from "./validate";
+import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseContact, parseGift, parseGiftInput, parsePost, parseRegistration, parseRoom } from "./validate";
 
 const today = new Date("2026-12-28T00:00:00Z");
 const valid = { username: "mali_01", displayName: " มะลิ ", password: "password1", birthDate: "2000-02-29" };
 
 test("รับข้อมูลสมัครที่ถูกต้องและตัดช่องว่าง", () => {
   expect(parseRegistration(valid, today).displayName).toBe("มะลิ");
+});
+
+test("อีเมลและเบอร์โทร เก็บรูปแบบเดียว และเว้นได้เมื่อแอปรุ่นเก่าไม่ได้ส่งมา", () => {
+  expect(parseContact({})).toEqual({ email: null, phone: null });
+  expect(parseContact({ email: " Mali.S+live@Example.co.th ", phone: "081-234 5678" })).toEqual({ email: "mali.s+live@example.co.th", phone: "+66812345678" });
+  for (const [phone, saved] of [["+66 81 234 5678", "+66812345678"], ["+66 (0)81 234 5678", "+66812345678"], ["02-123-4567", "+6621234567"], ["+1 415 555 0100", "+14155550100"]]) expect(parseContact({ phone }).phone).toBe(saved);
+  for (const phone of ["", "812345678", "08123", "08123456789", "+66", "0812x45678", null]) expect(() => parseContact({ phone }), String(phone)).toThrow(InputError);
+  for (const email of ["", "mali", "a@b", "a b@example.com", "a@example.com,b@example.com", "a@example.com\nBcc: b@example.com", "มะลิ@example.com", "<a@example.com>", null]) expect(() => parseContact({ email }), String(email)).toThrow(InputError);
 });
 
 test.each([{ username: "มะลิ" }, { username: "ab" }, { displayName: "  " }, { password: "short" }, { birthDate: "2001-02-29" }, { birthDate: "2027-01-01" }, { birthDate: "" }])(

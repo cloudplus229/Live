@@ -4,7 +4,7 @@ import { BanButton } from "@/components/admin/ban-button";
 import { CoinForm } from "@/components/admin/coin-form";
 import { Switch } from "@/components/admin/switch";
 import { getMember, memberLedger, type LedgerRow } from "@/lib/admin";
-import { dateTime, number, signed } from "@/lib/format";
+import { dateTime, formatPhone, number, signed } from "@/lib/format";
 
 const KINDS: Record<LedgerRow["kind"], string> = { trial: "รับเหรียญทดลอง", gift: "", topup: "แอดมินเติม", deduct: "แอดมินหัก" };
 
@@ -23,6 +23,13 @@ export default async function MemberPage({ params }: { params: Promise<{ id: str
         <div><dt>เหรียญ</dt><dd>{number(member.coins)}</dd></div>
         <div><dt>เพชรที่ได้รับ</dt><dd>{number(member.diamonds)}</dd></div>
       </dl>
+      <section>
+        <h2>ข้อมูลติดต่อ</h2>
+        <ul className="list">
+          <li><span className="muted">อีเมล</span><span className="grow member">{member.email ?? "ยังไม่ได้ใส่"}</span>{member.email && <span className={member.emailVerified ? "tag on" : "tag"}>{member.emailVerified ? "ยืนยันแล้ว" : "ยังไม่ยืนยัน"}</span>}</li>
+          <li><span className="muted">เบอร์โทร</span><span className="grow">{member.phone ? formatPhone(member.phone) : "ยังไม่ได้ใส่"}</span></li>
+        </ul>
+      </section>
       <div className="columns">
         <section>
           <h2>สิทธิ์</h2>

@@ -1,5 +1,6 @@
 import { HttpError, limit, readJson, respond } from "@/lib/api";
 import { query } from "@/lib/db";
+import { getContact } from "@/lib/contact";
 import { followCounts } from "@/lib/follows";
 import { getLevel } from "@/lib/level";
 import { liveRoomOf } from "@/lib/rooms";
@@ -12,9 +13,9 @@ export const GET = () =>
   respond(async () => {
     const user = await currentUser();
     if (!user) return { me: null };
-    const [wallet, counts, level, liveRoom] = await Promise.all([getWallet(user.id), followCounts(user.id), getLevel(user.id), liveRoomOf(user.id)]);
+    const [wallet, counts, level, liveRoom, contact] = await Promise.all([getWallet(user.id), followCounts(user.id), getLevel(user.id), liveRoomOf(user.id), getContact(user.id)]);
     const { id, username, displayName, avatar, canHost } = user;
-    return { me: { id, username, displayName, avatar, canHost, wallet, ...counts, level, liveRoom } };
+    return { me: { id, username, displayName, avatar, canHost, wallet, ...counts, level, liveRoom, ...contact } };
   });
 
 export const POST = (request: Request) =>

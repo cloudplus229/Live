@@ -15,5 +15,5 @@ export default async function FinishGoogleSignup() {
     if (name.length + letter.length > 30) break;
     name += letter;
   }
-  return <GoogleSignup name={name} next={next} />;
+  return <GoogleSignup name={name} email={signup.email} next={next} />;
 }

@@ -3,7 +3,7 @@ import { request } from "@/lib/client";
 import { useSave } from "./use-save";
 
 /** สวิตช์ที่บันทึกทันทีเมื่อกด */
-export function Switch({ label, hint, on, path, field }: { label: string; hint: string; on: boolean; path: string; field: string }) {
+export function Switch({ label, hint, on, path, field, disabled = false }: { label: string; hint: string; on: boolean; path: string; field: string; disabled?: boolean }) {
   const { busy, error, save } = useSave();
   return (
     <div className="setting">
@@ -12,7 +12,7 @@ export function Switch({ label, hint, on, path, field }: { label: string; hint: 
         <p className="small muted">{hint}</p>
         {error && <p className="error" role="alert">{error}</p>}
       </div>
-      <button className="switch" role="switch" aria-checked={on} aria-label={label} disabled={busy} onClick={() => save(() => request(path, { [field]: !on }))} />
+      <button className="switch" role="switch" aria-checked={on} aria-label={label} disabled={busy || disabled} onClick={() => save(() => request(path, { [field]: !on }))} />
     </div>
   );
 }

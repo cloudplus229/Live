@@ -11,6 +11,8 @@ export async function register(page: Page, { birthDate = "1995-05-05", name = "�
   await page.getByLabel("ชื่อผู้ใช้").fill(unique());
   await page.getByLabel("ชื่อที่แสดง").fill(name);
   await page.getByLabel(/^รหัสผ่าน/).fill("password-123");
+  await page.getByLabel("อีเมล").fill(`${unique()}@example.com`);
+  await page.getByLabel("เบอร์โทร").fill("0812345678");
   await page.getByLabel(/^วันเกิด/).fill(birthDate);
   await page.getByRole("button", { name: "สมัครสมาชิก", exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/go-live", { timeout: 15_000 });

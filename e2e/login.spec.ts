@@ -8,6 +8,8 @@ test("สมัคร ออก แล้วเข้าสู่ระบบใ
   await page.getByLabel("ชื่อผู้ใช้").fill(username);
   await page.getByLabel("ชื่อที่แสดง").fill("มะลิ");
   await page.getByLabel(/^รหัสผ่าน/).fill("password-123");
+  await page.getByLabel("อีเมล").fill(`${unique()}@example.com`);
+  await page.getByLabel("เบอร์โทร").fill("0812345678");
   await page.getByLabel(/^วันเกิด/).fill("1995-05-05");
   await page.getByRole("button", { name: "สมัครสมาชิก", exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/me");

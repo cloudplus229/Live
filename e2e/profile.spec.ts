@@ -19,7 +19,7 @@ test("โปรไฟล์บนโทรศัพท์ เปลี่ยน�
   await expect(page.getByText(/^@u/)).toBeVisible();
   await expect(page.getByRole("link", { name: "เข้าหลังบ้าน" })).toHaveCount(0);
   await page.getByLabel("ชื่อที่แสดง").fill("  ใบเตย ");
-  await page.getByRole("button", { name: "บันทึก" }).click();
+  await page.getByRole("button", { name: "บันทึก", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("บันทึกชื่อแล้ว");
   await page.getByRole("link", { name: "กลับไปโปรไฟล์" }).click();
   await expect(page.getByRole("heading", { name: "ใบเตย" })).toBeVisible();

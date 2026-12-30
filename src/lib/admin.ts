@@ -1,7 +1,10 @@
 import type pg from "pg";
 import { HttpError } from "./api";
 import { closeRoom } from "./close-room";
+import { getContact } from "./contact";
 import { query, transaction } from "./db";
+import { env } from "./env";
+import { sendMail } from "./mail";
 import { liveRoomOf } from "./rooms";
 import { currentUser, type User } from "./session";
 import { isUuid, type GiftInput } from "./validate";
@@ -51,6 +54,9 @@ export type Member = {
   username: string;
   displayName: string;
   createdAt: Date;
+  email: string | null;
+  emailVerified: boolean;
+  phone: string | null;
   isAdmin: boolean;
   canHost: boolean;
   banned: boolean;
@@ -59,7 +65,7 @@ export type Member = {
   diamonds: number;
 };
 
-const MEMBER = `SELECT u.id, u.username, u.display_name AS "displayName", u.created_at AS "createdAt", u.is_admin AS "isAdmin", u.can_host AS "canHost",
+const MEMBER = `SELECT u.id, u.username, u.display_name AS "displayName", u.created_at AS "createdAt", u.email, u.email_verified_at IS NOT NULL AS "emailVerified", u.phone, u.is_admin AS "isAdmin", u.can_host AS "canHost",
   u.banned_at IS NOT NULL AS banned, EXISTS (SELECT 1 FROM rooms r WHERE r.host_id = u.id AND r.status = 'live') AS live,
   coalesce(w.coins, 0)::float8 AS coins, coalesce(w.diamonds, 0)::float8 AS diamonds
   FROM users u LEFT JOIN wallets w ON w.user_id = u.id`;
@@ -75,10 +81,12 @@ export type MemberFilter = keyof typeof MEMBER_FILTERS;
 export const MEMBERS_PER_PAGE = 30;
 
 export async function listMembers({ search, filter, page }: { search: string; filter: MemberFilter; page: number }): Promise<{ members: Member[]; total: number }> {
-  const where = `WHERE ${MEMBER_FILTERS[filter].where} AND ($1 = '' OR strpos(lower(u.username), lower($1)) > 0 OR strpos(lower(u.display_name), lower($1)) > 0)`;
+  const where = `WHERE ${MEMBER_FILTERS[filter].where} AND ($1 = '' OR strpos(lower(u.username), lower($1)) > 0 OR strpos(lower(u.display_name), lower($1)) > 0 OR strpos(u.email, lower($1)) > 0 OR strpos(u.phone, $2) > 0)`;
+  // เก็บเบอร์แบบ +66 แต่คนค้นด้วย 0 นำหน้า ถ้าไม่ใช่เบอร์ให้ค่าที่ไม่ตรงกับใคร
+  const phone = /^[+\d][\d\s-]{3,}$/.test(search) ? search.replace(/[\s-]/g, "").replace(/^0/, "") : "-";
   const [members, [{ total }]] = await Promise.all([
-    query<Member>(`${MEMBER} ${where} ORDER BY u.created_at DESC, u.id LIMIT ${MEMBERS_PER_PAGE} OFFSET $2`, [search, (page - 1) * MEMBERS_PER_PAGE]),
-    query<{ total: number }>(`SELECT count(*)::int AS total FROM users u ${where}`, [search]),
+    query<Member>(`${MEMBER} ${where} ORDER BY u.created_at DESC, u.id LIMIT ${MEMBERS_PER_PAGE} OFFSET $3`, [search, phone, (page - 1) * MEMBERS_PER_PAGE]),
+    query<{ total: number }>(`SELECT count(*)::int AS total FROM users u ${where}`, [search, phone]),
   ]);
   return { members, total };
 }
@@ -128,6 +136,29 @@ export async function setNewUsersCanHost(admin: User, on: boolean): Promise<void
   await transaction(async (client) => {
     const { rowCount } = await client.query("UPDATE app_settings SET new_users_can_host = $1 WHERE new_users_can_host <> $1", [on]);
     if (rowCount) await logAction(client, { adminId: admin.id, action: "settings", detail: { newUsersCanHost: on } });
+  });
+}
+
+export async function verifyEmailSetting(): Promise<boolean> {
+  return (await query<{ on: boolean }>('SELECT verify_email AS "on" FROM app_settings'))[0].on;
+}
+
+/** ต้องส่งอีเมลได้จริงก่อนจึงเปิดได้ ไม่อย่างนั้นจะไม่มีใครสมัครได้ */
+export async function setVerifyEmail(admin: User, on: boolean): Promise<void> {
+  if (on) {
+    if (!env.mail) throw new HttpError(409, "ตั้งค่า SMTP ใน .env ก่อน วิธีตั้งอยู่ใน README");
+    const { email } = await getContact(admin.id);
+    if (!email) throw new HttpError(409, "ใส่อีเมลของคุณในหน้าตั้งค่าบัญชีก่อน ระบบจะส่งอีเมลทดสอบไปที่นั่น");
+    try {
+      await sendMail(email, "เปิดการยืนยันอีเมลของ Live แล้ว", "อีเมลนี้ส่งเพื่อทดสอบ ถ้าคุณได้รับ แปลว่าสมาชิกใหม่จะได้รับรหัสยืนยันด้วย");
+    } catch (e) {
+      console.error("ส่งอีเมลทดสอบไม่สำเร็จ:", (e as Error).message);
+      throw new HttpError(502, `ส่งอีเมลทดสอบไม่สำเร็จ จึงยังไม่เปิดให้ ตรวจค่า SMTP แล้วลองใหม่ (${(e as { code?: string }).code ?? "ไม่ทราบสาเหตุ"})`);
+    }
+  }
+  await transaction(async (client) => {
+    const { rowCount } = await client.query("UPDATE app_settings SET verify_email = $1 WHERE verify_email <> $1", [on]);
+    if (rowCount) await logAction(client, { adminId: admin.id, action: "settings", detail: { verifyEmail: on } });
   });
 }
 

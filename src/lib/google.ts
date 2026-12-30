@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { env } from "./env";
 import { safeEqual } from "./token";
+import { parseEmail } from "./validate";
 
 /** หน้าเข้าสู่ระบบและตั้งค่าแปลงรหัสนี้เป็นข้อความด้วย googleError */
 export class GoogleError extends Error {
@@ -21,7 +22,7 @@ const ERRORS: Record<string, string> = {
 /** ไม่แสดงข้อความจากลิงก์ตรง ๆ รหัสที่ไม่รู้จักจึงได้ข้อความว่าง */
 export const googleError = (code: unknown): string => (typeof code === "string" && Object.hasOwn(ERRORS, code) ? ERRORS[code] : "");
 
-export type GoogleIdentity = { sub: string; name: string };
+export type GoogleIdentity = { sub: string; name: string; /** มีเฉพาะอีเมลที่ Google ยืนยันแล้ว */ email: string | null };
 /** เก็บในคุกกี้ระหว่างไปหน้า Google จึงกลับมาที่เว็บเครื่องไหนก็ได้ linkTo คือสมาชิกที่กดเชื่อมบัญชีจากตั้งค่า */
 export type Flow = { state: string; nonce: string; verifier: string; next: string; linkTo?: string };
 
@@ -35,8 +36,7 @@ export function authorizeUrl(flow: Flow, clientId: string): string {
     client_id: clientId,
     redirect_uri: redirectUri(),
     response_type: "code",
-    // ไม่ขออีเมล เพราะไม่ได้ใช้
-    scope: "openid profile",
+    scope: "openid email profile",
     state: flow.state,
     nonce: flow.nonce,
     code_challenge: createHash("sha256").update(flow.verifier).digest("base64url"),
@@ -64,6 +64,15 @@ export async function exchangeCode(code: string, flow: Flow, client: { id: strin
   return readIdToken(data.id_token, client.id, flow.nonce);
 }
 
+function verifiedEmail({ email, email_verified: verified }: Record<string, unknown>): string | null {
+  if (verified !== true) return null;
+  try {
+    return parseEmail(email);
+  } catch {
+    return null;
+  }
+}
+
 /**
  * ใช้ได้เฉพาะโทเคนที่รับตรงจาก Google ผ่าน HTTPS เท่านั้น เพราะไม่ได้ตรวจลายเซ็น
  * ถ้าจะรับโทเคนจากแอปหรือเบราว์เซอร์ ต้องตรวจลายเซ็นกับกุญแจของ Google ก่อน
@@ -85,7 +94,7 @@ export function readIdToken(token: string, clientId: string, nonce: string, now 
     typeof sub === "string" &&
     sub !== "";
   if (!valid) throw new GoogleError("failed");
-  return { sub: sub as string, name: typeof name === "string" ? name : "" };
+  return { sub: sub as string, name: typeof name === "string" ? name : "", email: verifiedEmail(claims) };
 }
 
 export const SIGNUP_SECONDS = 30 * 60;
@@ -103,6 +112,7 @@ export function sealSignup(signup: Signup, secret: string, now = Date.now()): st
 export function openSignup(sealed: string, secret: string, now = Date.now()): Signup | null {
   const [body, signature, extra] = sealed.split(".");
   if (!body || !signature || extra !== undefined || !safeEqual(signature, sign(body, secret))) return null;
-  const { sub, name, next, exp } = JSON.parse(Buffer.from(body, "base64url").toString()) as Signup & { exp: number };
-  return exp > now ? { sub, name, next } : null;
+  // คุกกี้ที่ออกก่อนเริ่มเก็บอีเมลไม่มีช่อง email
+  const { sub, name, email = null, next, exp } = JSON.parse(Buffer.from(body, "base64url").toString()) as Signup & { exp: number };
+  return exp > now ? { sub, name, email, next } : null;
 }

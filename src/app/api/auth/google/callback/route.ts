@@ -31,7 +31,7 @@ async function finish(request: Request, flow: Flow | null): Promise<string> {
   const code = params.get("code");
   if (!code) throw new GoogleError("failed");
   await limit(`google:${clientIp(request)}`, 50, 15 * 60_000);
-  const { sub, name } = await exchangeCode(code, flow, env.google);
+  const { sub, name, email } = await exchangeCode(code, flow, env.google);
 
   if (flow.linkTo) {
     await link(flow.linkTo, sub);
@@ -43,7 +43,7 @@ async function finish(request: Request, flow: Flow | null): Promise<string> {
     await createSession(user.id);
     return next;
   }
-  await saveSignup({ sub, name, next });
+  await saveSignup({ sub, name, email, next });
   return "/login/google";
 }
 

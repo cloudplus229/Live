@@ -2,12 +2,13 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { message, request } from "@/lib/client";
 import { TRIAL_COINS } from "@/lib/validate";
+import { EmailCode } from "./email-code";
 import { GoogleButton } from "./google-button";
 import { Icon } from "./icons";
-import { BirthDateField, DisplayNameField, UsernameField } from "./login-fields";
+import { BirthDateField, DisplayNameField, EmailField, PhoneField, UsernameField } from "./login-fields";
 import { LoginScene } from "./login-scene";
+import { useCodeStep } from "./use-code-step";
 import "./login.css";
 
 /** บอกว่าเข้าสู่ระบบแล้วจะได้ไปทำอะไรต่อ */
@@ -21,21 +22,21 @@ export function LoginForm({ next, google, initialError = "" }: { next: string; g
   const router = useRouter();
   const [creating, setCreating] = useState(false);
   const [shown, setShown] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState(initialError);
-
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await request(creating ? "/api/auth/register" : "/api/auth/login", Object.fromEntries(new FormData(e.currentTarget)));
+  const [leaving, setLeaving] = useState(false);
+  const { busy: sending, error, setError, send, step } = useCodeStep(
+    creating ? "/api/auth/register" : "/api/auth/login",
+    () => {
+      setLeaving(true);
       router.replace(next);
       router.refresh();
-    } catch (err) {
-      setError(message(err));
-      setBusy(false);
-    }
+    },
+    initialError,
+  );
+  const busy = sending || leaving;
+
+  function submit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    void send(Object.fromEntries(new FormData(e.currentTarget)));
   }
 
   function toggleMode() {
@@ -51,16 +52,18 @@ export function LoginForm({ next, google, initialError = "" }: { next: string; g
       <div className="login-panel">
         <div className="login-body">
           <header>
-            <h1>{creating ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</h1>
-            <p className="muted">{creating ? `สมัครฟรี รับ ${TRIAL_COINS} เหรียญทดลองไว้ส่งของขวัญ` : purpose(next)}</p>
+            <h1>{step ? "ยืนยันอีเมล" : creating ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</h1>
+            {!step && <p className="muted">{creating ? `สมัครฟรี รับ ${TRIAL_COINS} เหรียญทดลองไว้ส่งของขวัญ` : purpose(next)}</p>}
           </header>
-          {google && (
+          {google && !step && (
             <>
               <GoogleButton href={`/api/auth/google?${new URLSearchParams({ next })}`}>ดำเนินการต่อด้วย Google</GoogleButton>
               <p className="login-or">หรือ</p>
             </>
           )}
-          <form className="form" onSubmit={submit}>
+          {step && <EmailCode step={step} action="ยืนยันและสมัคร" />}
+          {/* ซ่อนไว้เพื่อให้ข้อมูลที่กรอกยังอยู่เมื่อกดแก้อีเมล */}
+          <form className="form" style={step ? { display: "none" } : undefined} onSubmit={submit}>
             <UsernameField creating={creating} />
             {creating && <DisplayNameField />}
             <div className="field">
@@ -71,13 +74,13 @@ export function LoginForm({ next, google, initialError = "" }: { next: string; g
               </div>
               {creating && <p id="password-hint" className="hint">อย่างน้อย 8 ตัวอักษร</p>}
             </div>
-            {creating && <BirthDateField />}
+            {creating && <><EmailField /><PhoneField /><BirthDateField /></>}
             {error && <p className="login-error" role="alert">{error}</p>}
             <button className="primary" disabled={busy}>{busy ? "รอสักครู่" : creating ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</button>
           </form>
-          <button type="button" className="login-switch" onClick={toggleMode}>
+          {!step && <button type="button" className="login-switch" onClick={toggleMode}>
             {creating ? <>มีบัญชีแล้ว <b>เข้าสู่ระบบ</b></> : <>ยังไม่มีบัญชี <b>สมัครสมาชิก</b></>}
-          </button>
+          </button>}
         </div>
       </div>
     </main>
