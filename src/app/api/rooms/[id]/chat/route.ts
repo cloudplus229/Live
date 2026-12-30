@@ -15,7 +15,7 @@ export const POST = (request: Request, context: RoomContext) =>
     await limit(`chat:${user.id}`, 10, 10_000);
     const room = await requireRoom(context);
     if (room.status !== "live") throw new HttpError(409, "ห้องนี้ไม่ได้ไลฟ์อยู่");
-    const message: ChatMessage = { id: await saveMessage(room.id, user.id, text), name: user.displayName, text, host: user.id === room.hostId };
+    const message: ChatMessage = { id: await saveMessage(room.id, user.id, text), name: user.displayName, avatar: user.avatar, text, host: user.id === room.hostId };
     await publishEvent(room.id, { type: "chat", message });
     return { message };
   });

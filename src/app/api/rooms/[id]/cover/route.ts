@@ -1,10 +1,7 @@
-import { HttpError, limit, respond } from "@/lib/api";
+import { HttpError, limit, readJpeg, respond } from "@/lib/api";
 import { query } from "@/lib/db";
 import { requireHost, type RoomContext } from "@/lib/room-access";
-import { InputError, isUuid } from "@/lib/validate";
-
-// ต้องไม่น้อยกว่า MAX_COVER_BYTES ใน src/lib/cover.ts
-const MAX_BYTES = 200_000;
+import { isUuid } from "@/lib/validate";
 
 /** ?custom=1 คือรูปที่ผู้ไลฟ์เลือก ส่งได้ก่อนเริ่มไลฟ์ ถ้าไม่ใส่คือภาพจากกล้อง ซึ่งไม่ทับรูปที่เลือกไว้ */
 export const POST = (request: Request, context: RoomContext) =>
@@ -12,12 +9,8 @@ export const POST = (request: Request, context: RoomContext) =>
     const room = await requireHost(context);
     const custom = new URL(request.url).searchParams.get("custom") === "1";
     if (room.status === "ended" || (room.status !== "live" && !custom)) throw new HttpError(409, "ห้องนี้ไม่ได้ไลฟ์อยู่");
-    // ต้องรู้ขนาดก่อนอ่าน จะได้ไม่รับไฟล์ใหญ่เข้าหน่วยความจำ
-    const size = Number(request.headers.get("content-length"));
-    if (!(size > 0 && size <= MAX_BYTES)) throw new HttpError(413, "ภาพปกใหญ่เกินไป");
     await limit(`cover:${room.id}`, 12, 60_000);
-    const image = Buffer.from(await request.arrayBuffer());
-    if (image.length > MAX_BYTES || image.subarray(0, 3).toString("hex") !== "ffd8ff") throw new InputError("ภาพปกต้องเป็น JPEG");
+    const image = await readJpeg(request);
     await query(
       `INSERT INTO room_covers AS c (room_id, image, custom) VALUES ($1, $2, $3)
        ON CONFLICT (room_id) DO UPDATE SET image = excluded.image, custom = excluded.custom, updated_at = now()

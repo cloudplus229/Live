@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type pg from "pg";
 import { logAction } from "./admin";
 import { HttpError } from "./api";
+import { avatarOf } from "./avatar";
 import { query, transaction } from "./db";
 
 export const TRIAL_COINS = 1000;
@@ -12,7 +13,7 @@ export type GiftLook = { image: string; animation: string | null; effect: "float
 export type Gift = GiftLook & { id: string; name: string; price: number };
 export type Wallet = { coins: number; diamonds: number; trialReady: boolean };
 /** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ chatId คือข้อความในแชตที่บอกว่าส่งของขวัญ */
-export type GiftEvent = GiftLook & { id: string; sender: string; giftId: string; name: string; quantity: number; roomDiamonds: number; chatId: number };
+export type GiftEvent = GiftLook & { id: string; sender: string; avatar: string | null; giftId: string; name: string; quantity: number; roomDiamonds: number; chatId: number };
 
 type Entry = { userId: string | null; currency: "coin" | "diamond"; amount: number };
 
@@ -81,7 +82,7 @@ export async function adjustCoins(input: { adminId: string; userId: string; amou
   });
 }
 
-type SendInput = { roomId: string; senderId: string; senderName: string; giftId: string; quantity: number; price?: number; key: string };
+type SendInput = { roomId: string; senderId: string; senderName: string; senderAvatar: string | null; giftId: string; quantity: number; price?: number; key: string };
 
 /** คืน event เฉพาะครั้งแรก การส่งซ้ำด้วย key เดิมไม่หักเหรียญและไม่ประกาศซ้ำ */
 export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | null }> {
@@ -129,15 +130,15 @@ export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | n
       ])
     ).rows;
     const { image, animation, effect } = gift;
-    return { event: { id, sender: input.senderName, giftId: gift.id, name: gift.name, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds, chatId: chat.id } };
+    return { event: { id, sender: input.senderName, avatar: input.senderAvatar, giftId: gift.id, name: gift.name, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds, chatId: chat.id } };
   });
 }
 
-export type Supporter = { name: string; coins: number };
+export type Supporter = { name: string; avatar: string | null; coins: number };
 
 export const topSupporters = (roomId: string) =>
   query<Supporter>(
-    `SELECT u.display_name AS name, sum(g.coins)::float8 AS coins FROM gift_sends g JOIN users u ON u.id = g.sender_id
+    `SELECT u.display_name AS name, ${avatarOf("u.id")} AS avatar, sum(g.coins)::float8 AS coins FROM gift_sends g JOIN users u ON u.id = g.sender_id
      WHERE g.room_id = $1 GROUP BY u.id ORDER BY coins DESC, min(g.created_at) LIMIT 3`,
     [roomId],
   );

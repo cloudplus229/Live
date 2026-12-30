@@ -29,7 +29,7 @@ export function Audience({ room }: { room: Room }) {
           {supporters.map((s, i) => (
             <li key={i}>
               <span className="rank">{i + 1}</span>
-              <Avatar name={s.name} />
+              <Avatar name={s.name} src={s.avatar} />
               <span className="grow">{s.name}</span>
               <span className="muted" aria-label={`${number(s.coins)} เหรียญ`}>{number(s.coins)}</span>
             </li>

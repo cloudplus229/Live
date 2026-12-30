@@ -1,3 +1,4 @@
+import { avatarOf } from "./avatar";
 import { query } from "./db";
 
 export type Room = {
@@ -11,6 +12,7 @@ export type Room = {
   diamonds: number;
   hostId: string;
   hostName: string;
+  hostAvatar: string | null;
   startedAt: string | null;
   endedAt: string | null;
   /** ชื่อเครื่องวิดีโอที่ผู้ไลฟ์ส่งภาพเข้า */
@@ -25,7 +27,7 @@ export type Room = {
 
 const SELECT = `SELECT r.id, r.title, r.category, r.status, r.online, r.viewers, r.peak_viewers AS "peakViewers",
   r.diamonds::float8 AS diamonds,
-  r.host_id AS "hostId", u.display_name AS "hostName", r.started_at AS "startedAt", r.ended_at AS "endedAt", r.origin, r.source,
+  r.host_id AS "hostId", u.display_name AS "hostName", ${avatarOf("u.id")} AS "hostAvatar", r.started_at AS "startedAt", r.ended_at AS "endedAt", r.origin, r.source,
   floor(extract(epoch FROM c.updated_at) * 1000)::float8 AS "coverAt", coalesce(c.custom, false) AS "coverCustom"
   FROM rooms r JOIN users u ON u.id = r.host_id LEFT JOIN room_covers c ON c.room_id = r.id`;
 

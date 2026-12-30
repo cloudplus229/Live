@@ -32,7 +32,7 @@ export async function Shell({ user, current, children }: { user: User | null; cu
           <h2 className="small muted">กำลังติดตาม</h2>
           {following.slice(0, SHOWN).map((room) => (
             <Link key={room.id} className="followed" href={`/room/${room.id}`}>
-              <Avatar name={room.hostName} />
+              <Avatar name={room.hostName} src={room.hostAvatar} />
               <span className="grow"><strong>{room.hostName}</strong><span className="small muted">{room.title}</span></span>
               <span aria-label={`ผู้ชม ${room.viewers} คน`}>{room.viewers.toLocaleString("th-TH")}</span>
             </Link>
