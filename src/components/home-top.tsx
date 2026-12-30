@@ -1,23 +1,20 @@
 import Link from "next/link";
 import { bannerUrl, listBanners } from "@/lib/banners";
-import { topSenders } from "@/lib/ranking";
 import { followedLive } from "@/lib/rooms";
 import type { User } from "@/lib/session";
 import { TRIAL_COINS } from "@/lib/validate";
 import { Carousel } from "./carousel";
 import { Icon } from "./icons";
-import { Avatar } from "./room-card";
 
 /** แบนเนอร์ในตัว ใช้เมื่อแอดมินยังไม่ได้เพิ่มภาพ */
 const builtIn = (user: User | null) => [
-  { look: "coral", title: "เริ่มไลฟ์ของคุณ", text: "เปิดกล้องแล้วไลฟ์ได้เลย", image: "/gifts/mic.webp", href: user ? "/go-live" : "/login?next=/go-live" },
-  { look: "mango", title: "ไต่อันดับผู้ส่งของขวัญ", text: "ดูอันดับ 7 วันล่าสุด", image: "/gifts/crown.webp", href: "/ranking" },
-  { look: "sky", title: `รับฟรี ${TRIAL_COINS} เหรียญ`, text: "รับเหรียญทดลองได้ทุกวัน", image: "/gifts/rocket.webp", href: user ? "/me/coins" : "/login?next=/me" },
+  { look: "lilac", title: "เริ่มไลฟ์ของคุณ", text: "เปิดกล้องแล้วไลฟ์ได้เลย", image: "/gifts/mic.webp", href: user ? "/go-live" : "/login?next=/go-live" },
+  { look: "orchid", title: `รับฟรี ${TRIAL_COINS} เหรียญ`, text: "รับเหรียญทดลองได้ทุกวัน", image: "/gifts/rocket.webp", href: user ? "/me/coins" : "/login?next=/me" },
 ];
 
-/** ส่วนบนของหน้าแรกบนโทรศัพท์: โลโก้ แบนเนอร์ และอันดับ */
+/** ส่วนบนของหน้าแรกบนโทรศัพท์: โลโก้และแบนเนอร์ */
 export async function HomeTop({ user }: { user: User | null }) {
-  const [banners, top, followed] = await Promise.all([listBanners(), topSenders(), user ? followedLive(user.id) : []]);
+  const [banners, followed] = await Promise.all([listBanners(), user ? followedLive(user.id) : []]);
   return (
     <div className="home-top phone">
       <header className="topbar">
@@ -39,11 +36,6 @@ export async function HomeTop({ user }: { user: User | null }) {
               </Link>
             ))}
       </Carousel>
-      <Link className="rank-row" href="/ranking">
-        <strong className="grow">อันดับผู้ใช้</strong>
-        {top.length > 0 ? top.map((r) => <Avatar key={r.id} name={r.name} src={r.avatar} />) : <span className="small muted">ยังไม่มีอันดับ</span>}
-        <Icon name="next" size={20} />
-      </Link>
     </div>
   );
 }
