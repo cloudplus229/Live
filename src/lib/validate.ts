@@ -98,3 +98,15 @@ export function parseCoins(input: Record<string, unknown>) {
   if (!isUuid(key)) throw new InputError("ข้อมูลไม่ถูกต้อง");
   return { amount, note, key };
 }
+
+export type BannerInput = { title: string; link: string | null };
+
+/** ลิงก์ต้องเป็นหน้าในเว็บนี้หรือ https เท่านั้น กัน javascript: และ //เว็บอื่น */
+export function parseBanner(input: Record<string, unknown>): BannerInput {
+  const title = text(input.title);
+  const link = text(input.link);
+  if (title.length < 1 || title.length > 80) throw new InputError("ข้อความบนภาพต้องยาว 1 ถึง 80 ตัวอักษร");
+  const ok = link === "" || (link.length <= 500 && (/^\/(?![/\\])[^\s\\]*$/.test(link) || (/^https:\/\/[^\s\\]+$/.test(link) && URL.canParse(link))));
+  if (!ok) throw new InputError("ลิงก์ต้องขึ้นต้นด้วย / หรือ https://");
+  return { title, link: link || null };
+}

@@ -4,6 +4,7 @@ import { request, RequestError } from "./client";
 export const MAX_COVER_BYTES = 200_000;
 const SNAPSHOT_SIZE = 640;
 const CHOSEN_SIZE = 960;
+const BANNER_SIZE = 1280;
 const AVATAR_SIZE = 512;
 
 /** square ตัดเอาสี่เหลี่ยมจัตุรัสตรงกลาง */
@@ -46,6 +47,7 @@ async function readImage(file: File, size: number, square: boolean): Promise<Blo
 }
 
 export const readCover = (file: File) => readImage(file, CHOSEN_SIZE, false);
+export const readBanner = (file: File) => readImage(file, BANNER_SIZE, false);
 export const readAvatar = (file: File) => readImage(file, AVATAR_SIZE, true);
 
 export async function sendAvatar(image: Blob): Promise<void> {
@@ -56,6 +58,11 @@ export async function sendAvatar(image: Blob): Promise<void> {
 export async function sendCover(roomId: string, image: Blob, custom: boolean): Promise<void> {
   const response = await fetch(`/api/rooms/${roomId}/cover${custom ? "?custom=1" : ""}`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image }).catch(() => null);
   if (!response?.ok) throw new RequestError(response?.status ?? 0, "ส่งรูปหน้าปกไม่สำเร็จ ลองใหม่อีกครั้ง");
+}
+
+export async function sendBanner(image: Blob, title: string, link: string): Promise<void> {
+  const response = await fetch(`/api/admin/banners?${new URLSearchParams({ title, link })}`, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: image }).catch(() => null);
+  if (!response?.ok) throw new RequestError(response?.status ?? 0, (await response?.json().catch(() => null))?.error ?? "ส่งภาพแบนเนอร์ไม่สำเร็จ ลองใหม่อีกครั้ง");
 }
 
 export const removeCover = (roomId: string) => request(`/api/rooms/${roomId}/cover`, undefined, "DELETE");

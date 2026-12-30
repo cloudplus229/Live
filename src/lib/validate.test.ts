@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ageOn, InputError, parseChat, parseCoins, parseGift, parseGiftInput, parseRegistration, parseRoom } from "./validate";
+import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseGift, parseGiftInput, parseRegistration, parseRoom } from "./validate";
 
 const today = new Date("2026-12-28T00:00:00Z");
 const valid = { username: "mali_01", displayName: " มะลิ ", password: "password1", birthDate: "2000-02-29" };
@@ -50,4 +50,11 @@ test("จำนวนเหรียญที่แอดมินเติม�
   const order = { amount: -5, note: "คืน", key: "00000000-0000-4000-8000-000000000000" };
   expect(parseCoins(order)).toEqual(order);
   for (const bad of [{ amount: 0 }, { amount: 0.5 }, { amount: 10_000_001 }, { amount: NaN }, { note: " " }, { key: "x" }]) expect(() => parseCoins({ ...order, ...bad })).toThrow(InputError);
+});
+
+test("ลิงก์ของแบนเนอร์เป็นหน้าในเว็บหรือ https เท่านั้น", () => {
+  expect(parseBanner({ title: " ปีใหม่ ", link: "" })).toEqual({ title: "ปีใหม่", link: null });
+  for (const link of ["/", "/ranking?board=hosts", "https://example.com/a?b=1"]) expect(parseBanner({ title: "ก", link }).link).toBe(link);
+  for (const link of ["javascript:alert(1)", "//evil.example", "/\\evil.example", "http://example.com", "ranking", "https://", "/a b"]) expect(() => parseBanner({ title: "ก", link }), link).toThrow(InputError);
+  expect(() => parseBanner({ title: " ", link: "" })).toThrow(InputError);
 });

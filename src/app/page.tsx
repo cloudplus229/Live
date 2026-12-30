@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { Featured } from "@/components/featured";
+import { HomeTop } from "@/components/home-top";
 import { RoomCard } from "@/components/room-card";
 import { Shell } from "@/components/shell";
-import { liveRooms, type Room } from "@/lib/rooms";
+import { followedLive, liveRooms, type Room } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
 import { CATEGORIES } from "@/lib/validate";
 
@@ -31,13 +32,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
   const category = tab === "all" && CATEGORIES.includes(params.category ?? "") ? params.category : undefined;
   const user = await currentUser();
   const guest = tab === "following" && !user;
-  const rooms = tab === "pk" || guest ? [] : await liveRooms({ category, followerId: tab === "following" ? user?.id : undefined });
+  const rooms = tab === "pk" || guest ? [] : tab === "following" ? await followedLive(user!.id) : await liveRooms({ category });
   const overview = tab === "all" && !category;
 
   return (
     <Shell user={user} current="home">
       <AutoRefresh seconds={5} />
       <h1 className="hidden">ไลฟ์ตอนนี้</h1>
+      <HomeTop user={user} />
       <div className="filters">
         <nav className="tabs" aria-label="รายการไลฟ์">
           {(Object.keys(TABS) as Tab[]).map((t) => (
@@ -61,7 +63,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ c
         )
       ) : (
         <>
-          <p className="online phone">ออนไลน์ {rooms.length.toLocaleString("th-TH")} ห้อง</p>
           {overview ? (
             <>
               {/* โทรศัพท์เรียงตามผู้ชม คอมมีไลฟ์เด่นและแยกแถวตามหมวด */}

@@ -1,4 +1,5 @@
 import { avatarOf } from "./avatar";
+import { cache } from "react";
 import { query } from "./db";
 
 export type Room = {
@@ -39,14 +40,18 @@ export async function liveRoomOf(hostId: string): Promise<Room | null> {
   return (await query<Room>(`${SELECT} WHERE r.host_id = $1 AND r.status = 'live'`, [hostId]))[0] ?? null;
 }
 
-export async function liveRooms({ category, followerId }: { category?: string; followerId?: string } = {}): Promise<Room[]> {
+export async function liveRooms({ category, followerId, search }: { category?: string; followerId?: string; search?: string } = {}): Promise<Room[]> {
   return query<Room>(
     `${SELECT} WHERE r.status = 'live' AND r.online AND ($1::text IS NULL OR r.category = $1)
        AND ($2::uuid IS NULL OR EXISTS (SELECT 1 FROM follows f WHERE f.follower_id = $2 AND f.host_id = r.host_id))
+       AND ($3::text IS NULL OR strpos(lower(r.title), lower($3)) > 0 OR strpos(lower(u.display_name), lower($3)) > 0)
      ORDER BY r.viewers DESC, r.started_at DESC LIMIT 100`,
-    [category ?? null, followerId ?? null],
+    [category ?? null, followerId ?? null, search ?? null],
   );
 }
+
+/** ใช้หลายที่ในหน้าเดียวกัน จึงอ่านครั้งเดียวต่อหนึ่งคำขอ */
+export const followedLive = cache((followerId: string) => liveRooms({ followerId }));
 
 export async function endRoom(id: string): Promise<void> {
   await query("UPDATE rooms SET status = 'ended', online = false, viewers = 0, ended_at = now() WHERE id = $1 AND status = 'live'", [id]);
