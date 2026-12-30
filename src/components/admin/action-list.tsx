@@ -22,6 +22,7 @@ function describe({ action, gift, detail }: AdminAction): string {
     case "admin_revoke": return "ถอดสิทธิ์แอดมิน";
     case "settings":
       if ("verifyEmail" in detail) return detail.verifyEmail ? "เปิดการยืนยันอีเมลตอนสมัคร" : "ปิดการยืนยันอีเมลตอนสมัคร";
+      if ("mailHost" in detail) return detail.mailHost ? `ตั้งค่าการส่งอีเมลผ่าน ${detail.mailHost}` : "ลบค่าการส่งอีเมล";
       return detail.newUsersCanHost ? "ให้สมาชิกใหม่ไลฟ์ได้ทันที" : "ให้สมาชิกใหม่ต้องรอสิทธิ์ไลฟ์";
     case "banner_add": return `เพิ่มแบนเนอร์ ${detail.title}`;
     case "banner_delete": return `ลบแบนเนอร์ ${detail.title}`;

@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Switch } from "@/components/admin/switch";
 import { listMembers, MEMBER_FILTERS, MEMBERS_PER_PAGE, newUsersCanHost, verifyEmailSetting, type MemberFilter } from "@/lib/admin";
-import { env } from "@/lib/env";
 import { number } from "@/lib/format";
+import { currentMail } from "@/lib/mail";
 
 type Params = { q?: string; filter?: string; page?: string };
 
@@ -11,7 +11,7 @@ export default async function Members({ searchParams }: { searchParams: Promise<
   const search = typeof params.q === "string" ? params.q.trim().replace(/^@/, "").slice(0, 50) : "";
   const filter = (typeof params.filter === "string" && Object.hasOwn(MEMBER_FILTERS, params.filter) ? params.filter : "all") as MemberFilter;
   const page = /^[1-9]\d{0,5}$/.test(params.page ?? "") ? Number(params.page) : 1;
-  const [{ members, total }, open, verifying] = await Promise.all([listMembers({ search, filter, page }), newUsersCanHost(), verifyEmailSetting()]);
+  const [{ members, total }, open, verifying, mail] = await Promise.all([listMembers({ search, filter, page }), newUsersCanHost(), verifyEmailSetting(), currentMail()]);
   const url = (change: { filter?: string; page?: number }) =>
     `/admin/users?${new URLSearchParams({ ...(search && { q: search }), filter: change.filter ?? filter, ...(change.page && { page: String(change.page) }) })}`;
   return (
@@ -21,9 +21,9 @@ export default async function Members({ searchParams }: { searchParams: Promise<
       <Switch label="สมาชิกใหม่ไลฟ์ได้ทันที" hint="ถ้าปิด คนที่สมัครหลังจากนี้ต้องรอให้แอดมินเปิดสิทธิ์ไลฟ์ คนเดิมไม่เปลี่ยน" on={open} path="/api/admin/settings" field="newUsersCanHost" />
       <Switch
         label="ยืนยันอีเมลตอนสมัคร"
-        hint={env.mail ? "ถ้าเปิด คนใหม่ต้องใส่รหัสที่ส่งไปทางอีเมลก่อนจึงจะสมัครได้ สมาชิกเดิมยังเข้าสู่ระบบได้ตามปกติ" : `${verifying ? "เปิดไว้แต่ไม่มีผล" : "ยังเปิดไม่ได้"} เพราะยังไม่ได้ตั้งค่าการส่งอีเมล (SMTP) ในเซิร์ฟเวอร์ วิธีตั้งอยู่ใน README`}
+        hint={mail ? "ถ้าเปิด คนใหม่ต้องใส่รหัสที่ส่งไปทางอีเมลก่อนจึงจะสมัครได้ สมาชิกเดิมยังเข้าสู่ระบบได้ตามปกติ" : `${verifying ? "เปิดไว้แต่ไม่มีผล" : "ยังเปิดไม่ได้"} เพราะยังไม่ได้ตั้งค่าการส่งอีเมล ตั้งได้ที่เมนูอีเมล`}
         on={verifying}
-        disabled={!env.mail && !verifying}
+        disabled={!mail && !verifying}
         path="/api/admin/settings"
         field="verifyEmail"
       />

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
-import { newAdmin, newPage, register, unique, username } from "./helpers";
+import pg from "pg";
+import { databaseUrl, newAdmin, newPage, register, unique, username } from "./helpers";
 
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.8.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}` } });
 
@@ -38,6 +39,58 @@ test.describe("ยืนยันอีเมล", () => {
   });
   test.afterAll(async () => {
     expect((await admin.request.post("/api/admin/settings", { data: { verifyEmail: false } })).ok()).toBe(true);
+    expect((await admin.request.delete("/api/admin/mail")).ok()).toBe(true);
+  });
+
+  // เว็บที่ทดสอบต้องไม่มี SMTP_HOST ใน .env
+  test("ตั้งค่า SMTP จากหลังบ้าน บันทึกเมื่อส่งได้จริง และไม่คืนรหัสผ่าน", async () => {
+    await admin.goto("/admin/users");
+    await expect(toggle()).toBeDisabled();
+    await admin.goto("/admin/email");
+    await expect(admin.getByText("ยังไม่ได้ตั้งค่า")).toBeVisible();
+    const to = `${unique()}@example.com`;
+    const server = admin.getByLabel("เซิร์ฟเวอร์ SMTP");
+    const save = admin.getByRole("button", { name: "ทดสอบและบันทึก" });
+    await server.fill("127.0.0.1");
+    await admin.getByLabel(/^พอร์ต/).fill("2529");
+    await admin.getByLabel("อีเมลผู้ส่ง").fill("live@example.com");
+    await admin.getByLabel("ส่งอีเมลทดสอบไปที่").fill(to);
+    await save.click();
+    await expect(admin.getByText(/ต่อเซิร์ฟเวอร์ SMTP ไม่ได้/)).toBeVisible();
+    await admin.getByLabel(/^พอร์ต/).fill("2525");
+    // เครื่องจำลองไม่มี TLS จึงต้องไม่ยอมส่งรหัสผ่านไป
+    await admin.getByLabel(/^ชื่อผู้ใช้ SMTP/).fill("mailer");
+    await admin.getByLabel("รหัสผ่าน SMTP").fill("top-secret-1");
+    await save.click();
+    await expect(admin.getByText(/ไม่รองรับการเข้ารหัส/)).toBeVisible();
+    expect(await mails(to)).toHaveLength(0);
+    await admin.getByLabel(/^ชื่อผู้ใช้ SMTP/).fill("");
+    await save.click();
+    await expect(admin.getByText("ใช้ค่าที่ตั้งในหน้านี้")).toBeVisible();
+    await expect(admin.getByRole("status")).toContainText("และบันทึกแล้ว");
+    expect(await mails(to)).toHaveLength(1);
+    await admin.getByLabel("ส่งอีเมลทดสอบไปที่").fill(to);
+    await admin.getByRole("button", { name: "ส่งอีเมลทดสอบด้วยค่าที่ใช้อยู่" }).click();
+    await expect(admin.getByRole("status")).toHaveText(`ส่งอีเมลทดสอบไปที่ ${to} แล้ว`);
+    expect(await mails(to)).toHaveLength(2);
+  });
+
+  test("รหัสผ่านที่บันทึกไว้ไม่ถูกส่งออก และใช้กับเซิร์ฟเวอร์อื่นไม่ได้", async () => {
+    const client = new pg.Client({ connectionString: databaseUrl });
+    await client.connect();
+    const old = (await client.query("SELECT username, password FROM mail_settings")).rows[0];
+    try {
+      await client.query("UPDATE mail_settings SET username = 'mailer', password = 'sealed-value-0123456789-0123456789-0123456789'");
+      const html = await (await admin.request.get("/admin/email")).text();
+      expect(html).toContain("mailer");
+      expect(html).not.toContain("sealed-value");
+      const reply = await admin.request.post("/api/admin/mail", { data: { host: "localhost", port: 2525, username: "mailer", fromName: "Live", fromAddress: "live@example.com", to: "a@example.com" } });
+      expect(reply.status()).toBe(400);
+      expect((await reply.json()).error).toBe("ใส่รหัสผ่าน SMTP");
+    } finally {
+      await client.query("UPDATE mail_settings SET username = $1, password = $2", [old.username, old.password]);
+      await client.end();
+    }
   });
 
   test("เปิดได้เมื่อส่งอีเมลทดสอบถึงแอดมินได้จริงเท่านั้น", async () => {

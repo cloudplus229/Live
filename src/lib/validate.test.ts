@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseContact, parseGift, parseGiftInput, parsePost, parseRegistration, parseRoom } from "./validate";
+import { ageOn, InputError, parseBanner, parseChat, parseCoins, parseContact, parseGift, parseGiftInput, parseMail, parsePost, parseRegistration, parseRoom } from "./validate";
 
 const today = new Date("2026-12-28T00:00:00Z");
 const valid = { username: "mali_01", displayName: " มะลิ ", password: "password1", birthDate: "2000-02-29" };
@@ -52,6 +52,14 @@ test("ราคาและข้อมูลของขวัญจากห�
   const gift = { name: " ดาว ", price: 5, active: true, effect: "float", image: "/a.png", animation: "" };
   expect(parseGiftInput(gift)).toEqual({ ...gift, name: "ดาว", animation: null });
   for (const bad of [{ price: 0 }, { price: 1.5 }, { price: "5" }, { price: 1_000_001 }, { name: "" }, { effect: "toString" }, { image: "" }]) expect(() => parseGiftInput({ ...gift, ...bad })).toThrow(InputError);
+});
+
+test("ค่า SMTP จากหลังบ้าน", () => {
+  const mail = { host: "SMTP.gmail.com", port: 587, username: "a@gmail.com", password: "abcd efgh ijkl mnop", fromName: "Live", fromAddress: "a@gmail.com" };
+  expect(parseMail(mail)).toEqual({ ...mail, host: "smtp.gmail.com", password: "abcdefghijklmnop" });
+  expect(parseMail({ ...mail, host: "smtp.example.com" }).password).toBe(mail.password);
+  expect(parseMail({ ...mail, password: "" }).password).toBeNull();
+  for (const bad of [{ host: "" }, { host: "http://x" }, { host: "a b" }, { port: "587" }, { port: 0 }, { port: 70000 }, { fromName: " " }, { fromName: "a\r\nBcc: x" }, { fromAddress: "x" }, { username: "a\nb" }]) expect(() => parseMail({ ...mail, ...bad }), JSON.stringify(bad)).toThrow(InputError);
 });
 
 test("จำนวนเหรียญที่แอดมินเติมหรือหัก", () => {

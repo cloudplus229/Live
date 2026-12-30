@@ -115,7 +115,7 @@
 .gift-grid a { display: flex; flex-direction: column; align-items: center; height: 100%; padding: 14px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--ground); text-align: center; }
 .gift-grid img { width: 84px; height: 84px; object-fit: contain; }
 .gift-grid .off img { opacity: 0.35; }
-.gift-form { max-width: 460px; }
+.mail-form, .gift-form { max-width: 460px; }
 .pickers { display: flex; gap: 12px; }
 .picker { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 6px; width: 140px; height: 150px; padding: 12px; border: 1px dashed var(--edge); border-radius: 14px; cursor: pointer; }
 .picker:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
