@@ -193,7 +193,7 @@ class _Banner extends StatelessWidget {
     child: Container(
       constraints: const BoxConstraints(minWidth: 210, maxWidth: 320),
       padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
-      decoration: BoxDecoration(color: const Color(0xDB08203F), borderRadius: BorderRadius.circular(28)),
+      decoration: BoxDecoration(color: const Color(0xDB1D1238), borderRadius: BorderRadius.circular(28)),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         spacing: 10,
@@ -355,7 +355,7 @@ class _InputState extends State<_Input> {
           liveRegion: true,
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(color: const Color(0xFF10315A), borderRadius: BorderRadius.circular(16)),
+            decoration: BoxDecoration(color: const Color(0xFF2D1F55), borderRadius: BorderRadius.circular(16)),
             child: Text(_error!, style: const TextStyle(color: Color(0xFFFFA3AE), fontSize: 14)),
           ),
         ),

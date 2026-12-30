@@ -316,7 +316,7 @@ class RoomCard extends StatelessWidget {
                       gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        colors: [Color(0x99061528), Color(0x00061528), Color(0x00061528), Color(0xCC061528)],
+                        colors: [Color(0x99120A26), Color(0x00120A26), Color(0x00120A26), Color(0xCC120A26)],
                         stops: [0, 0.34, 0.5, 1],
                       ),
                     ),
