@@ -32,6 +32,14 @@ export function GiftSheet({ roomId, gift: first = "", onClose }: { roomId: strin
   }
   useEffect(() => void load(), []);
 
+  // ชิ้นที่เลือกมาจากแถบของขวัญอาจอยู่ล่างสุดของรายการ
+  const list = useRef<HTMLDivElement>(null);
+  const loaded = !!gifts;
+  useEffect(() => {
+    const button = list.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (loaded && button) list.current!.scrollTop = button.offsetTop - list.current!.offsetTop - 8;
+  }, [loaded]);
+
   const gift = gifts?.find((g) => g.id === chosen);
   const cost = (gift?.price ?? 0) * quantity;
 
@@ -70,7 +78,7 @@ export function GiftSheet({ roomId, gift: first = "", onClose }: { roomId: strin
         <button className="round" onClick={onClose} aria-label="ปิด"><Icon name="close" /></button>
       </div>
       {gifts && (
-        <div className="gifts">
+        <div ref={list} className="gifts">
           {gifts.map((g) => (
             <button key={g.id} aria-pressed={g.id === chosen} onClick={() => setChosen(g.id)}>
               <GiftArt src={g.image} size={60} />

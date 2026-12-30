@@ -4,7 +4,7 @@ import type { ChatMessage } from "@/lib/chat";
 import { request, wait } from "@/lib/client";
 import type { GiftEvent } from "@/lib/wallet";
 import { ChatForm, ChatLog, ChatLogin } from "./chat";
-import { BIG_MS, FLOAT_MS, GiftEffects, isBig } from "./gift-effects";
+import { bigMs, FLOAT_MS, GiftEffects, isBig } from "./gift-effects";
 import { GiftFeed } from "./gift-feed";
 import "./room.css";
 import { useQueue } from "./use-queue";
@@ -45,7 +45,7 @@ export function RoomFeed({ roomId, canChat, panel, onGift, above, beside, childr
   const [banners, addBanner] = useQueue<GiftEvent>(3, 3500, 200);
   // เอฟเฟกต์เป็นของประกอบ คิวจึงสั้น ไม่ให้เล่นค้างนานหลังคนส่งรัว ๆ
   const [small, addSmall] = useQueue<GiftEvent>(3, FLOAT_MS, 10);
-  const [big, addBig] = useQueue<GiftEvent>(1, BIG_MS, 20);
+  const [big, addBig] = useQueue<GiftEvent>(1, bigMs, 20);
   const add = (added: ChatMessage[]) => setMessages((old) => merge(old, added));
 
   useRoomEvents(

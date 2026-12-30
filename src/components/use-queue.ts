@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /** แสดงพร้อมกันไม่เกิน atOnce ชิ้น ที่เหลือรอคิว ถ้าคิวเต็มจะทิ้งชิ้นที่มาทีหลัง */
-export function useQueue<T extends { id: string }>(atOnce: number, showMs: number, maxWaiting: number): [T[], (item: T) => void] {
+export function useQueue<T extends { id: string }>(atOnce: number, showMs: number | ((item: T) => number), maxWaiting: number): [T[], (item: T) => void] {
   const [shown, setShown] = useState<T[]>([]);
   const waiting = useRef<T[]>([]);
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
@@ -17,7 +17,7 @@ export function useQueue<T extends { id: string }>(atOnce: number, showMs: numbe
             timers.current.delete(timer);
             setShown((now) => now.filter((i) => i.id !== current.id));
             next();
-          }, showMs);
+          }, typeof showMs === "number" ? showMs : showMs(current));
           timers.current.add(timer);
         }
       };
