@@ -2,31 +2,28 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
-import { message, request } from "@/lib/client";
 import { TRIAL_COINS } from "@/lib/validate";
+import { EmailCode } from "./email-code";
 import { Icon } from "./icons";
-import { BirthDateField, DisplayNameField, UsernameField } from "./login-fields";
+import { BirthDateField, DisplayNameField, EmailField, PhoneField, UsernameField } from "./login-fields";
 import { LoginScene } from "./login-scene";
+import { useCodeStep } from "./use-code-step";
 import "./login.css";
 
 /** ขั้นสุดท้ายหลังยืนยันกับ Google ครั้งแรก Google ไม่ได้บอกวันเกิด จึงต้องถามเอง */
-export function GoogleSignup({ name, next }: { name: string; next: string }) {
+export function GoogleSignup({ name, email, next }: { name: string; email: string | null; next: string }) {
   const router = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
+  const [leaving, setLeaving] = useState(false);
+  const { busy: sending, error, send, step } = useCodeStep("/api/auth/google/register", () => {
+    setLeaving(true);
+    router.replace(next);
+    router.refresh();
+  });
+  const busy = sending || leaving;
 
-  async function submit(e: FormEvent<HTMLFormElement>) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setBusy(true);
-    setError("");
-    try {
-      await request("/api/auth/google/register", Object.fromEntries(new FormData(e.currentTarget)));
-      router.replace(next);
-      router.refresh();
-    } catch (err) {
-      setError(message(err));
-      setBusy(false);
-    }
+    void send(Object.fromEntries(new FormData(e.currentTarget)));
   }
 
   return (
@@ -36,12 +33,15 @@ export function GoogleSignup({ name, next }: { name: string; next: string }) {
       <div className="login-panel">
         <div className="login-body">
           <header>
-            <h1>อีกนิดเดียว</h1>
-            <p className="muted">{`ยืนยันกับ Google แล้ว ตั้งชื่อผู้ใช้แล้วรับ ${TRIAL_COINS} เหรียญทดลอง`}</p>
+            <h1>{step ? "ยืนยันอีเมล" : "อีกนิดเดียว"}</h1>
+            {!step && <p className="muted">{`ยืนยันกับ Google แล้ว ตั้งชื่อผู้ใช้แล้วรับ ${TRIAL_COINS} เหรียญทดลอง`}</p>}
           </header>
-          <form className="form" onSubmit={submit}>
+          {step && <EmailCode step={step} action="ยืนยันและสมัคร" />}
+          <form className="form" style={step ? { display: "none" } : undefined} onSubmit={submit}>
             <UsernameField creating />
             <DisplayNameField initial={name} />
+            {email ? <p className="hint">ใช้อีเมล <b className="email-to">{email}</b> จาก Google</p> : <EmailField />}
+            <PhoneField />
             <BirthDateField />
             {error && <p className="login-error" role="alert">{error}</p>}
             <button className="primary" disabled={busy}>{busy ? "รอสักครู่" : "สมัครสมาชิก"}</button>

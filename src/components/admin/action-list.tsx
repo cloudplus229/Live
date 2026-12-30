@@ -20,7 +20,9 @@ function describe({ action, gift, detail }: AdminAction): string {
     case "unban": return "ยกเลิกการระงับ";
     case "admin_grant": return "ให้สิทธิ์แอดมิน";
     case "admin_revoke": return "ถอดสิทธิ์แอดมิน";
-    case "settings": return detail.newUsersCanHost ? "ให้สมาชิกใหม่ไลฟ์ได้ทันที" : "ให้สมาชิกใหม่ต้องรอสิทธิ์ไลฟ์";
+    case "settings":
+      if ("verifyEmail" in detail) return detail.verifyEmail ? "เปิดการยืนยันอีเมลตอนสมัคร" : "ปิดการยืนยันอีเมลตอนสมัคร";
+      return detail.newUsersCanHost ? "ให้สมาชิกใหม่ไลฟ์ได้ทันที" : "ให้สมาชิกใหม่ต้องรอสิทธิ์ไลฟ์";
     case "banner_add": return `เพิ่มแบนเนอร์ ${detail.title}`;
     case "banner_delete": return `ลบแบนเนอร์ ${detail.title}`;
     case "post_delete": return `ลบโพสต์: ${detail.body || "รูปไม่มีข้อความ"}`;

@@ -15,7 +15,7 @@ async function answerAs(page: Page, account: { sub: string; name: string } | "ca
     const google = new URL(response.headers().location);
     expect(google.origin + google.pathname).toBe("https://accounts.google.com/o/oauth2/v2/auth");
     const asked = Object.fromEntries(google.searchParams);
-    expect(asked).toMatchObject({ response_type: "code", scope: "openid profile", code_challenge_method: "S256" });
+    expect(asked).toMatchObject({ response_type: "code", scope: "openid email profile", code_challenge_method: "S256" });
     const answer: Record<string, string> = account === "cancel" ? { error: "access_denied" } : { code: Buffer.from(JSON.stringify({ ...asked, ...account })).toString("base64url") };
     await route.fulfill({ response, headers: { ...response.headers(), location: `${asked.redirect_uri}?${new URLSearchParams({ state: asked.state, ...answer, ...change })}` } });
   });
@@ -30,6 +30,8 @@ async function signUp(page: Page, account: { sub: string; name: string }) {
   await button(page).click();
   await at(page, "/login/google");
   await page.getByLabel("ชื่อผู้ใช้").fill(unique());
+  await expect(page.getByText(`${account.sub}@example.com`)).toBeVisible();
+  await page.getByLabel("เบอร์โทร").fill("0812345678");
   await page.getByLabel(/^วันเกิด/).fill("1995-05-05");
   await page.getByRole("button", { name: "สมัครสมาชิก" }).click();
   await at(page, "/me");
@@ -39,6 +41,8 @@ test("สมัครด้วย Google แล้วเข้าสู่ระ
   const account = { sub: unique(), name: "มะลิ กูเกิล" };
   await signUp(page, account);
   await expect(page.getByText("มะลิ กูเกิล").first()).toBeVisible();
+  const { me } = await (await page.request.get("/api/me")).json();
+  expect(me).toMatchObject({ email: `${account.sub}@example.com`, emailVerified: true, phone: "+66812345678" });
   const name = await username(page);
 
   const again = await newPage(browser);

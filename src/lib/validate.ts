@@ -19,6 +19,25 @@ export function safeNext(wanted: unknown): string {
   return typeof wanted === "string" && (["/go-live", "/me", "/level", "/timeline", "/admin"].includes(wanted) || /^\/room\/[0-9a-f-]{36}$/.test(wanted)) ? wanted : "/";
 }
 
+/** เบอร์ไทยที่ขึ้นต้นด้วย 0 หรือเบอร์ที่มีรหัสประเทศ คืนแบบ +66812345678 */
+export function parsePhone(value: unknown): string {
+  const phone = text(value).replace(/[\s().-]/g, "").replace(/^00/, "+").replace(/^\+660/, "+66").replace(/^0/, "+66");
+  if (!(phone.startsWith("+66") ? /^\+66[1-9]\d{7,8}$/ : /^\+[1-9]\d{7,14}$/).test(phone)) throw new InputError("เบอร์โทรไม่ถูกต้อง ตัวอย่าง 0812345678");
+  return phone;
+}
+
+export function parseEmail(value: unknown): string {
+  const email = text(value).toLowerCase();
+  if (email.length > 254 || !/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/.test(email)) throw new InputError("อีเมลไม่ถูกต้อง");
+  return email;
+}
+
+/** ช่องที่ไม่ได้ส่งมาเป็น null เพราะแอปรุ่นแรกยังไม่มีสองช่องนี้ แต่ถ้าส่งมาต้องถูกต้อง */
+export const parseContact = (input: Record<string, unknown>) => ({
+  email: input.email === undefined ? null : parseEmail(input.email),
+  phone: input.phone === undefined ? null : parsePhone(input.phone),
+});
+
 export function parseProfile(input: Record<string, unknown>, today = new Date()) {
   const username = text(input.username);
   const birthDate = text(input.birthDate);
@@ -28,7 +47,7 @@ export function parseProfile(input: Record<string, unknown>, today = new Date())
   if (!born || Number.isNaN(born.getTime()) || born.toISOString().slice(0, 10) !== birthDate || born > today || born.getUTCFullYear() < 1900) {
     throw new InputError("วันเกิดไม่ถูกต้อง");
   }
-  return { username, displayName, birthDate };
+  return { username, displayName, birthDate, ...parseContact(input) };
 }
 
 export function parseRegistration(input: Record<string, unknown>, today = new Date()) {

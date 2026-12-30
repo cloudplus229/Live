@@ -26,3 +26,22 @@ export function BirthDateField() {
     </div>
   );
 }
+
+export function EmailField() {
+  return (
+    <div className="field">
+      <label htmlFor="email">อีเมล</label>
+      <input id="email" name="email" type="email" autoComplete="email" autoCapitalize="none" autoCorrect="off" spellCheck={false} required maxLength={254} />
+    </div>
+  );
+}
+
+export function PhoneField() {
+  return (
+    <div className="field">
+      <label htmlFor="phone">เบอร์โทร</label>
+      <input id="phone" name="phone" type="tel" autoComplete="tel" required maxLength={25} aria-describedby="phone-hint" />
+      <p id="phone-hint" className="hint">อีเมลและเบอร์โทรเห็นเฉพาะคุณและผู้ดูแลระบบ</p>
+    </div>
+  );
+}

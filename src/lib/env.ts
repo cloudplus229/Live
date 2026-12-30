@@ -23,4 +23,11 @@ export const env = {
     const secret = process.env.GOOGLE_CLIENT_SECRET;
     return id && secret ? { id, secret } : null;
   },
+  /** null เมื่อยังไม่ได้ตั้งค่า ซึ่งเปิดการยืนยันอีเมลไม่ได้ */
+  get mail() {
+    const host = process.env.SMTP_HOST;
+    const from = process.env.MAIL_FROM;
+    const { SMTP_USER: user, SMTP_PASSWORD: password } = process.env;
+    return host && from ? { host, from, port: Number(process.env.SMTP_PORT) || 587, user, password } : null;
+  },
 };

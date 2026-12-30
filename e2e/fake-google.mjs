@@ -13,6 +13,6 @@ globalThis.fetch = async (input, init) => {
     form.get("redirect_uri") === grant.redirect_uri &&
     createHash("sha256").update(form.get("code_verifier")).digest("base64url") === grant.code_challenge;
   if (!ok) return Response.json({ error: "invalid_grant" }, { status: 400 });
-  const claims = { iss: "https://accounts.google.com", aud: grant.client_id, exp: Math.floor(Date.now() / 1000) + 3600, nonce: grant.nonce, sub: grant.sub, name: grant.name };
+  const claims = { iss: "https://accounts.google.com", aud: grant.client_id, exp: Math.floor(Date.now() / 1000) + 3600, nonce: grant.nonce, sub: grant.sub, name: grant.name, email: `${grant.sub}@example.com`, email_verified: true };
   return Response.json({ id_token: `e30.${Buffer.from(JSON.stringify(claims)).toString("base64url")}.x` });
 };
