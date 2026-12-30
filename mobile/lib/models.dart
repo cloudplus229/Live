@@ -51,6 +51,12 @@ class Wallet {
   final bool trialReady;
 }
 
+class Contact {
+  Contact.fromJson(Json j) : email = j['email'], emailVerified = j['emailVerified'], phone = j['phone'];
+  final String? email, phone;
+  final bool emailVerified;
+}
+
 class Me {
   Me.fromJson(Json j)
     : id = j['id'],
@@ -62,7 +68,8 @@ class Me {
       followers = _int(j['followers']),
       following = _int(j['following']),
       level = _int(j['level']),
-      liveRoom = j['liveRoom'] == null ? null : Room.fromJson(j['liveRoom']);
+      liveRoom = j['liveRoom'] == null ? null : Room.fromJson(j['liveRoom']),
+      contact = j['emailVerified'] == null ? null : Contact.fromJson(j);
   final String id, username, displayName;
 
   /// ที่อยู่รูปโปรไฟล์ เป็น null เมื่อยังไม่ได้ใส่รูป
@@ -73,6 +80,9 @@ class Me {
 
   /// ห้องของตัวเองที่ยังไลฟ์ค้างอยู่
   final Room? liveRoom;
+
+  /// เป็น null เมื่อเว็บยังเป็นรุ่นที่ไม่มีอีเมลและเบอร์โทร
+  final Contact? contact;
 }
 
 class Gift {
@@ -145,6 +155,9 @@ class Supporter {
 }
 
 String number(int n) => n.abs().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{3})+$)'), (m) => '${m[1]},').replaceFirst(RegExp('^'), n < 0 ? '−' : '');
+
+/// เบอร์ไทยแสดงแบบ 081-234-5678 เบอร์อื่นแสดงตามที่เก็บ
+String formatPhone(String phone) => phone.replaceFirstMapped(RegExp(r'^\+66(\d{1,2})(\d{3})(\d{4})$'), (m) => '0${m[1]}-${m[2]}-${m[3]}');
 
 String two(int n) => n.toString().padLeft(2, '0');
 

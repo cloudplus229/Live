@@ -5,6 +5,10 @@ import 'package:live/widgets/gift_sheet.dart';
 ChatMessage chat(int id, [String text = '']) => ChatMessage.fromJson({'id': id, 'name': 'ก', 'text': text, 'host': false});
 
 void main() {
+  test('เบอร์ไทยอ่านง่าย เบอร์อื่นคงเดิม', () {
+    expect(['+66812345678', '+6621234567', '+14155550100', ''].map(formatPhone), ['081-234-5678', '02-123-4567', '+14155550100', '']);
+  });
+
   test('ที่อยู่เว็บรับเฉพาะ HTTPS', () {
     expect('${parseServer(' live.example.com ')}', 'https://live.example.com');
     expect('${parseServer('https://live.example.com/room/1?x=1')}', 'https://live.example.com');
