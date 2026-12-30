@@ -3,27 +3,30 @@ import 'package:material_ui/material_ui.dart';
 /// ชุดสีเดียวกับเว็บ (src/app/globals.css) ตัวหนังสือบน mango และ coral ใช้ ink เสมอ
 abstract final class C {
   static const ground = Color(0xFFFFFFFF);
-  static const panel = Color(0xFFE8F4FF);
-  static const soft = Color(0xFFCDE7FF);
-  static const line = Color(0xFFD5E3F3);
-  static const edge = Color(0xFF74809F);
-  static const text = Color(0xFF1C1140);
-  static const muted = Color(0xFF535D7B);
-  static const coralText = Color(0xFFCF134C);
-  static const gem = Color(0xFF0A60CC);
+  static const panel = Color(0xFFEAF6FF);
+  static const soft = Color(0xFFCFEAFF);
+  static const line = Color(0xFFD3E6F5);
+  static const edge = Color(0xFF6B839C);
+  static const text = Color(0xFF0B2447);
+  static const muted = Color(0xFF4C6380);
+  static const coralText = Color(0xFF0069B8);
+  static const gem = Color(0xFF0069B8);
   static const danger = Color(0xFFC4122F);
-  static const ink = Color(0xFF1C1140);
-  static const mango = Color(0xFFFFD11A);
-  static const coral = Color(0xFFFF5C86);
-  static const sky = Color(0xFF2FB4FF);
+  static const ink = Color(0xFF0B2447);
+  static const mango = Color(0xFF2AB5FF);
+  static const coral = Color(0xFF2AB5FF);
+  static const sky = Color(0xFF8AD7FF);
+
+  static const avatar = Color(0xFFBFE8FF);
 
   // บนวิดีโอ
-  static const stage = Color(0xFF0F0826);
-  static const glass = Color(0xB8170F33);
-  static const control = Color(0xEB453878);
-  static const stageEdge = Color(0xFF9A8FC4);
-  static const stageMuted = Color(0xFFCFC8E6);
-  static const chatName = Color(0xFFFFD88A);
+  static const stage = Color(0xFF061528);
+  static const glass = Color(0xB808203F);
+  static const control = Color(0xEB1F4D80);
+  static const stageEdge = Color(0xFF7FA6CC);
+  static const stageMuted = Color(0xFFC3D9EE);
+  static const stageFocus = Color(0xFF7FD6FF);
+  static const chatName = Color(0xFFA8DFFF);
 }
 
 final theme = ThemeData(

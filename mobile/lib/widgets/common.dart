@@ -27,7 +27,7 @@ class Avatar extends StatelessWidget {
         width: size,
         height: size,
         clipBehavior: Clip.antiAlias,
-        decoration: const BoxDecoration(color: C.mango, shape: BoxShape.circle),
+        decoration: const BoxDecoration(color: C.avatar, shape: BoxShape.circle),
         foregroundDecoration: ring
             ? BoxDecoration(
                 shape: BoxShape.circle,

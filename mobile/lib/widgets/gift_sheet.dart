@@ -174,7 +174,7 @@ class _GiftSheetState extends State<GiftSheet> {
           padding: const EdgeInsets.fromLTRB(2, 10, 2, 8),
           decoration: BoxDecoration(
             color: chosen ? C.panel : null,
-            border: Border.all(color: chosen ? C.coral : Colors.transparent, width: 2),
+            border: Border.all(color: chosen ? C.coralText : Colors.transparent, width: 2),
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
