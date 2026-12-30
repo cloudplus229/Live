@@ -6,13 +6,18 @@ export class InputError extends Error {}
 
 const text = (value: unknown) => (typeof value === "string" ? value.trim() : "");
 
+export function parseDisplayName(input: Record<string, unknown>): string {
+  const displayName = text(input.displayName);
+  if (displayName.length < 1 || displayName.length > 30) throw new InputError("ชื่อที่แสดงต้องยาว 1 ถึง 30 ตัวอักษร");
+  return displayName;
+}
+
 export function parseRegistration(input: Record<string, unknown>, today = new Date()) {
   const username = text(input.username);
-  const displayName = text(input.displayName);
   const password = typeof input.password === "string" ? input.password : "";
   const birthDate = text(input.birthDate);
   if (!/^[a-zA-Z0-9_]{3,20}$/.test(username)) throw new InputError("ชื่อผู้ใช้ต้องเป็นอังกฤษ ตัวเลข หรือ _ ยาว 3 ถึง 20 ตัว");
-  if (displayName.length < 1 || displayName.length > 30) throw new InputError("ชื่อที่แสดงต้องยาว 1 ถึง 30 ตัวอักษร");
+  const displayName = parseDisplayName(input);
   if (password.length < 8 || password.length > 200) throw new InputError("รหัสผ่านต้องยาวอย่างน้อย 8 ตัวอักษร");
   const born = /^\d{4}-\d{2}-\d{2}$/.test(birthDate) ? new Date(`${birthDate}T00:00:00Z`) : null;
   if (!born || Number.isNaN(born.getTime()) || born.toISOString().slice(0, 10) !== birthDate || born > today || born.getUTCFullYear() < 1900) {
