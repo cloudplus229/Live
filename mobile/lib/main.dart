@@ -6,6 +6,7 @@ import 'screens/home.dart';
 import 'screens/server.dart';
 import 'state.dart';
 import 'theme.dart';
+import 'webrtc.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,6 +15,7 @@ void main() {
     yield LicenseEntryWithLineBreaks(const ['Anuphan'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   app.load();
+  prepareVideo();
   runApp(const LiveApp());
 }
 

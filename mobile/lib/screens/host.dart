@@ -230,9 +230,33 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
   bool _removeCover = false;
   bool get _customCover => _cover != null || _coverSaved;
 
+  /// วิธีส่งภาพที่ใช้ได้กับเครื่องนี้ ต่อใหม่ครั้งหน้าเริ่มจากวิธีเดิม
+  VideoPlan _plan = VideoPlan.vp8;
+
+  /// เซิร์ฟเวอร์รับไลฟ์ที่มีแต่เสียงได้ จึงต้องตรวจเองว่าภาพออกจากเครื่องแล้วก่อนบอกว่าไลฟ์สำเร็จ
+  Future<Connection> _publish(String id) async {
+    const tries = 3;
+    for (var i = 1; ; i++) {
+      final connection = await publish(await app.api.start(id), _media!, plan: _plan);
+      if (_gone || _away || _phase == _Phase.ended) return connection;
+      final ({VideoFault? fault, String detail}) check;
+      try {
+        check = await checkVideo(connection);
+      } catch (_) {
+        await connection.close();
+        rethrow;
+      }
+      if (check.fault == null || _gone || _away || _phase == _Phase.ended) return connection;
+      final codec = _plan.codec;
+      if (check.fault == VideoFault.encoder) _plan = VideoPlan.values[(_plan.index + 1) % VideoPlan.values.length];
+      await connection.close();
+      if (i == tries) throw ApiError(0, 'เสียงส่งได้ แต่ภาพจากกล้องส่งไม่ออก ปิดแอปอื่นที่ใช้กล้องแล้วลองใหม่ ถ้ายังไม่ได้ให้ถ่ายหน้าจอนี้ส่งมา ($codec ${check.detail})');
+      if (check.fault == VideoFault.camera) await _replaceCamera(front: _front);
+    }
+  }
+
   Future<void> _connect(String id) async {
-    final access = await app.api.start(id);
-    final connection = await publish(access, _media!);
+    final connection = await _publish(id);
     if (_gone || _phase == _Phase.ended) return connection.close();
     _connection = connection;
     void update() {
