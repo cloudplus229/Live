@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { beforeFrom } from "@/components/admin/action-list";
 import { DeleteButton } from "@/components/delete-button";
 import { PostForm } from "@/components/post-form";
 import { Avatar } from "@/components/room-card";
@@ -8,6 +7,7 @@ import { Shell } from "@/components/shell";
 import { dateTime } from "@/lib/format";
 import { listPosts, postImageUrl, POSTS_PER_PAGE } from "@/lib/posts";
 import { currentUser } from "@/lib/session";
+import { beforeFrom } from "@/lib/validate";
 
 export const metadata: Metadata = { title: "Timeline" };
 

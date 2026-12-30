@@ -7,6 +7,7 @@ import 'screens/server.dart';
 import 'state.dart';
 import 'theme.dart';
 import 'webrtc.dart';
+import 'widgets/icons.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,9 +39,7 @@ class LiveApp extends StatelessWidget {
     home: ListenableBuilder(
       listenable: app,
       builder: (_, _) => !app.ready
-          ? const Scaffold(
-              body: Center(child: Icon(Icons.videocam_rounded, size: 72, color: C.coral)),
-            )
+          ? const Scaffold(body: Center(child: LogoMark(size: 72)))
           : app.hasServer
           ? const MainScreen()
           : const ServerScreen(),

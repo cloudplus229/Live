@@ -6,8 +6,7 @@ import { GoogleButton } from "@/components/google-button";
 import { Icon } from "@/components/icons";
 import { NameForm } from "@/components/name-form";
 import { Shell } from "@/components/shell";
-import { getContact, mustVerifyEmail } from "@/lib/contact";
-import { query } from "@/lib/db";
+import { getContact, isGoogleLinked, mustVerifyEmail } from "@/lib/contact";
 import { env } from "@/lib/env";
 import { googleError } from "@/lib/google";
 import { currentUser } from "@/lib/session";
@@ -16,8 +15,8 @@ export default async function Settings({ searchParams }: { searchParams: Promise
   const user = await currentUser();
   if (!user) redirect("/login?next=/me");
   const error = googleError((await searchParams).error);
-  const [[{ linked }], contact, verifying] = await Promise.all([
-    query<{ linked: boolean }>("SELECT google_sub IS NOT NULL AS linked FROM users WHERE id = $1", [user.id]),
+  const [linked, contact, verifying] = await Promise.all([
+    isGoogleLinked(user.id),
     getContact(user.id),
     mustVerifyEmail(),
   ]);

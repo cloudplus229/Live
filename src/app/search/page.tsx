@@ -5,20 +5,20 @@ import { RoomCard } from "@/components/room-card";
 import { Shell } from "@/components/shell";
 import { liveRooms } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
+import { MAX_SEARCH } from "@/lib/validate";
 
 export const metadata: Metadata = { title: "ค้นหาไลฟ์" };
-const MAX = 50;
 
 export default async function Search({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {
   const { q } = await searchParams;
-  const search = typeof q === "string" ? q.trim().slice(0, MAX) : "";
+  const search = typeof q === "string" ? q.trim().slice(0, MAX_SEARCH) : "";
   const [user, rooms] = await Promise.all([currentUser(), search ? liveRooms({ search }) : []]);
   return (
     <Shell user={user} current="search">
       <h1 className="hidden">ค้นหาไลฟ์</h1>
       <form className="search-bar" action="/search" role="search">
         <Link className="round" href="/" aria-label="กลับหน้าแรก"><Icon name="back" /></Link>
-        <input key={search} type="search" name="q" defaultValue={search} maxLength={MAX} placeholder="ชื่อห้องหรือชื่อผู้ไลฟ์" aria-label="ค้นหาไลฟ์" enterKeyHint="search" autoFocus={!search} />
+        <input key={search} type="search" name="q" defaultValue={search} maxLength={MAX_SEARCH} placeholder="ชื่อห้องหรือชื่อผู้ไลฟ์" aria-label="ค้นหาไลฟ์" enterKeyHint="search" autoFocus={!search} />
         <button className="round" aria-label="ค้นหา"><Icon name="search" /></button>
       </form>
       {rooms.length > 0 ? (

@@ -10,6 +10,8 @@ const categories = ['ดนตรี', 'พูดคุย', 'เกม', 'อ�
 const maxTitleLength = 50;
 const maxChatLength = 200;
 const maxNameLength = 30;
+const maxPostLength = 500;
+const maxSearchLength = 50;
 const trialCoins = 10;
 
 class Room {
@@ -52,9 +54,14 @@ class Wallet {
 }
 
 class Contact {
-  Contact.fromJson(Json j) : email = j['email'], emailVerified = j['emailVerified'], phone = j['phone'];
+  Contact.fromJson(Json j) : email = j['email'], emailVerified = j['emailVerified'], phone = j['phone'], verifying = j['verifying'] ?? false;
   final String? email, phone;
   final bool emailVerified;
+
+  /// แอดมินเปิดการยืนยันอีเมลไว้
+  final bool verifying;
+
+  bool get unverified => verifying && email != null && !emailVerified;
 }
 
 class Me {
@@ -68,21 +75,54 @@ class Me {
       followers = _int(j['followers']),
       following = _int(j['following']),
       level = _int(j['level']),
+      coinsSent = _int(j['coinsSent']),
+      levelSteps = [for (final step in j['levelSteps'] ?? const []) _int(step)],
+      admin = j['isAdmin'] ?? false,
+      googleLinked = j['googleLinked'] ?? false,
       liveRoom = j['liveRoom'] == null ? null : Room.fromJson(j['liveRoom']),
       contact = j['emailVerified'] == null ? null : Contact.fromJson(j);
   final String id, username, displayName;
 
   /// ที่อยู่รูปโปรไฟล์ เป็น null เมื่อยังไม่ได้ใส่รูป
   final String? avatar;
-  final bool canHost;
+  final bool canHost, admin, googleLinked;
   final Wallet wallet;
-  final int followers, following, level;
+  final int followers, following, level, coinsSent;
+
+  /// เหรียญสะสมขั้นต่ำของระดับนี้และระดับถัด ๆ ไป ว่างเมื่อเว็บยังเป็นรุ่นเก่า
+  final List<int> levelSteps;
 
   /// ห้องของตัวเองที่ยังไลฟ์ค้างอยู่
   final Room? liveRoom;
 
   /// เป็น null เมื่อเว็บยังเป็นรุ่นที่ไม่มีอีเมลและเบอร์โทร
   final Contact? contact;
+}
+
+/// ไม่มี [link] คือกดไม่ได้
+class PromoBanner {
+  PromoBanner.fromJson(Json j) : title = j['title'], link = j['link'], image = j['image'];
+  final String title, image;
+  final String? link;
+}
+
+class Post {
+  Post.fromJson(Json j)
+    : id = j['id'],
+      name = j['name'],
+      avatar = j['avatar'],
+      body = j['body'],
+      image = j['image'],
+      roomId = j['roomId'],
+      createdAt = _time(j['createdAt'])!,
+      canDelete = j['canDelete'];
+  final String id, name, body;
+  final String? avatar, image;
+
+  /// ห้องที่คนโพสต์กำลังไลฟ์อยู่
+  final String? roomId;
+  final DateTime createdAt;
+  final bool canDelete;
 }
 
 class Gift {
@@ -162,6 +202,14 @@ String number(int n) => n.abs().toString().replaceAllMapped(RegExp(r'(\d)(?=(\d{
 
 /// เบอร์ไทยแสดงแบบ 081-234-5678 เบอร์อื่นแสดงตามที่เก็บ
 String formatPhone(String phone) => phone.replaceFirstMapped(RegExp(r'^\+66(\d{1,2})(\d{3})(\d{4})$'), (m) => '0${m[1]}-${m[2]}-${m[3]}');
+
+const _months = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+
+/// เวลาไทยเสมอเหมือนเว็บ เช่น 30 ธ.ค. 2569 18:43
+String thaiDateTime(DateTime time) {
+  final t = time.toUtc().add(const Duration(hours: 7));
+  return '${t.day} ${_months[t.month - 1]} ${t.year + 543} ${two(t.hour)}:${two(t.minute)}';
+}
 
 String two(int n) => n.toString().padLeft(2, '0');
 

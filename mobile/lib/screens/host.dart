@@ -12,6 +12,7 @@ import '../state.dart';
 import '../theme.dart';
 import '../webrtc.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 import '../widgets/received_gifts.dart';
 import '../widgets/room_feed.dart';
 import '../widgets/stage.dart';
@@ -379,6 +380,12 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
     }
   }
 
+  Future<void> _again() async {
+    // ห้องที่เพิ่งจบยังค้างอยู่ในบัญชีจนกว่าจะโหลดใหม่
+    await app.refresh();
+    if (mounted) await Navigator.pushReplacement(context, MaterialPageRoute<void>(fullscreenDialog: true, builder: (_) => const HostScreen()));
+  }
+
   @override
   Widget build(BuildContext context) => PopScope(
     canPop: _phase != _Phase.live && _phase != _Phase.starting,
@@ -423,11 +430,11 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
           Pill(child: Text(_resume == null ? 'เตรียมไลฟ์' : 'ไลฟ์ค้างอยู่', style: const TextStyle(fontSize: 18))),
           const Spacer(),
           RoundButton(
-            Icons.flip_camera_ios_outlined,
+            Glyph.flip,
             label: 'สลับกล้อง',
             onPressed: _media == null || starting ? null : () => _replaceCamera(front: !_front),
           ),
-          RoundButton(Icons.close_rounded, label: 'ยกเลิก', onPressed: starting ? null : () => Navigator.pop(context)),
+          RoundButton(Glyph.close, label: 'ยกเลิก', onPressed: starting ? null : () => Navigator.pop(context)),
         ],
       ),
       Positioned(
@@ -446,12 +453,15 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               spacing: 14,
               children: [
-                TextField(
-                  controller: _title,
-                  maxLength: maxTitleLength,
-                  enabled: _resume == null && !starting,
-                  decoration: const InputDecoration(counterText: '', labelText: 'ชื่อห้อง'),
-                  onChanged: (_) => _draft = null,
+                Field(
+                  'ชื่อห้อง',
+                  child: TextField(
+                    controller: _title,
+                    maxLength: maxTitleLength,
+                    enabled: _resume == null && !starting,
+                    decoration: const InputDecoration(counterText: ''),
+                    onChanged: (_) => _draft = null,
+                  ),
                 ),
                 if (_resume == null)
                   Wrap(
@@ -488,21 +498,40 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
   Widget _coverRow(bool starting) => Row(
     spacing: 12,
     children: [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          width: 56,
-          height: 60,
+      Semantics(
+        button: true,
+        label: _customCover ? 'เปลี่ยนรูปหน้าปก' : 'เพิ่มรูปหน้าปก',
+        child: Material(
           color: C.panel,
-          child: _cover != null
-              ? Image.memory(_cover!, fit: BoxFit.cover, excludeFromSemantics: true)
-              : _coverSaved && _resume?.coverPath != null
-              ? ServerImage(_resume!.coverPath!, fit: BoxFit.cover)
-              : const Icon(Icons.image_outlined, color: C.muted),
+          shape: RoundedRectangleBorder(
+            side: const BorderSide(color: C.edge),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: starting ? null : _pickCover,
+            child: SizedBox(
+              width: 64,
+              height: 69,
+              child: _cover != null
+                  ? Image.memory(_cover!, fit: BoxFit.cover, excludeFromSemantics: true)
+                  : _coverSaved && _resume?.coverPath != null
+                  ? ServerImage(_resume!.coverPath!, fit: BoxFit.cover)
+                  : const Center(
+                      child: ExcludeSemantics(child: Text('+', style: TextStyle(fontSize: 28))),
+                    ),
+            ),
+          ),
         ),
       ),
       Expanded(
-        child: Text(_customCover ? 'รูปหน้าปกที่เลือก' : 'รูปหน้าปก ถ้าไม่เลือกจะใช้ภาพจากกล้อง', style: const TextStyle(fontSize: 14, color: C.muted)),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text('รูปหน้าปก', style: TextStyle(fontWeight: FontWeight.w700)),
+            Text(_customCover ? 'แสดงบนหน้าแรกระหว่างไลฟ์' : 'ถ้าไม่เพิ่ม จะใช้ภาพจากไลฟ์', style: Theme.of(context).textTheme.bodySmall),
+          ],
+        ),
       ),
       if (_customCover)
         TextButton(
@@ -513,10 +542,8 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
                   _coverSaved = false;
                   _cover = null;
                 }),
-          child: const Text('เอาออก'),
-        )
-      else
-        TextButton(onPressed: starting ? null : _pickCover, child: const Text('เลือกรูป')),
+          child: const Text('ลบรูป'),
+        ),
     ],
   );
 
@@ -563,7 +590,7 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
             mainAxisSize: MainAxisSize.min,
             spacing: 6,
             children: [
-              const Icon(Icons.card_giftcard_rounded),
+              const GlyphIcon(Glyph.gift, size: 18),
               Text('${number(room.diamonds > _diamonds ? room.diamonds : _diamonds)} เพชร  ดูของขวัญ', style: const TextStyle(fontSize: 14)),
             ],
           ),
@@ -625,7 +652,14 @@ class _HostScreenState extends State<HostScreen> with WidgetsBindingObserver {
             ),
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-              child: FilledButton(onPressed: () => Navigator.pop(context), child: const Text('กลับหน้าแรก')),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                spacing: 18,
+                children: [
+                  FilledButton(onPressed: _again, child: const Text('ไลฟ์อีกครั้ง')),
+                  FilledButton(style: secondaryButton, onPressed: () => Navigator.pop(context), child: const Text('กลับหน้ารวม')),
+                ],
+              ),
             ),
           ],
         ),

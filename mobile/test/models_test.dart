@@ -34,6 +34,11 @@ void main() {
     expect(['ใบเตย', 'น้ำฝน', 'เ', 'Nina'].map(initial), ['บ', 'น', 'เ', 'N']);
   });
 
+  test('วันที่เป็นเวลาไทยและปี พ.ศ. เหมือนเว็บ', () {
+    expect(thaiDateTime(DateTime.parse('2026-12-30T11:43:00Z')), '30 ธ.ค. 2569 18:43');
+    expect(thaiDateTime(DateTime.parse('2026-01-05T17:05:00Z')), '6 ม.ค. 2569 00:05');
+  });
+
   test('รหัสคำสั่งซื้อเป็น UUID ที่เซิร์ฟเวอร์รับ', () {
     expect(newKey(), matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
     expect(newKey(), isNot(newKey()));

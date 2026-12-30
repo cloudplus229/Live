@@ -17,6 +17,10 @@ export async function getContact(userId: string): Promise<Contact> {
   return (await query<Contact>('SELECT email, email_verified_at IS NOT NULL AS "emailVerified", phone FROM users WHERE id = $1', [userId]))[0];
 }
 
+export async function isGoogleLinked(userId: string): Promise<boolean> {
+  return (await query<{ linked: boolean }>("SELECT google_sub IS NOT NULL AS linked FROM users WHERE id = $1", [userId]))[0].linked;
+}
+
 /** ถ้าส่งอีเมลไม่ได้เพราะไม่มีค่า SMTP ถือว่าปิด คนใหม่จึงยังสมัครได้ */
 export async function mustVerifyEmail(): Promise<boolean> {
   return (await query<{ on: boolean }>('SELECT verify_email AS "on" FROM app_settings'))[0].on && !!(await currentMail());

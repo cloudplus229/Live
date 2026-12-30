@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../webrtc.dart';
 import '../widgets/common.dart';
 import '../widgets/gift_sheet.dart';
+import '../widgets/icons.dart';
 import '../widgets/room_feed.dart';
 import '../widgets/stage.dart';
 import 'login.dart';
@@ -164,7 +165,7 @@ class _WatchScreenState extends State<WatchScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _login() async {
-    if (await requireLogin(context) && mounted) {
+    if (await requireLogin(context, purpose: 'แล้วกลับไปแชตและส่งของขวัญในห้องเดิม') && mounted) {
       setState(() {});
       unawaited(_loadFollowing());
     }
@@ -208,7 +209,7 @@ class _WatchScreenState extends State<WatchScreen> with WidgetsBindingObserver {
             roomId: _room.id,
             onGift: (_) {},
             onLogin: app.me == null ? _login : null,
-            beside: _host ? null : RoundButton(Icons.card_giftcard_rounded, label: 'เลือกของขวัญ', color: C.mango, iconColor: C.ink, size: 50, onPressed: _openGifts),
+            beside: _host ? null : RoundButton(Glyph.gift, label: 'เลือกของขวัญ', color: C.mango, iconColor: C.ink, size: 50, onPressed: _openGifts),
           ),
         ),
       StageTop(
@@ -224,7 +225,7 @@ class _WatchScreenState extends State<WatchScreen> with WidgetsBindingObserver {
             ),
           const Spacer(),
           if (!_room.ended) ViewerCount(_room.viewers),
-          RoundButton(Icons.close_rounded, label: 'ออกจากห้อง', onPressed: () => Navigator.pop(context)),
+          RoundButton(Glyph.close, label: 'ออกจากห้อง', onPressed: () => Navigator.pop(context)),
         ],
       ),
     ],

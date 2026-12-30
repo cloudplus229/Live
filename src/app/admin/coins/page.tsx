@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { ActionList, beforeFrom } from "@/components/admin/action-list";
+import { ActionList } from "@/components/admin/action-list";
 import { coinTotals, listActions } from "@/lib/admin";
 import { number } from "@/lib/format";
+import { beforeFrom } from "@/lib/validate";
 
 export default async function Coins({ searchParams }: { searchParams: Promise<{ before?: string }> }) {
   const [totals, actions] = await Promise.all([coinTotals(), listActions({ before: beforeFrom((await searchParams).before), coinsOnly: true })]);

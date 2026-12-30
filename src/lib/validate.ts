@@ -172,3 +172,8 @@ export function parseBanner(input: Record<string, unknown>): BannerInput {
   if (!ok) throw new InputError("ลิงก์ต้องขึ้นต้นด้วย / หรือ https://");
   return { title, link: link || null };
 }
+
+/** เลขรายการจากที่อยู่หน้าเว็บ ค่าที่ไม่ใช่ตัวเลขถือว่าไม่ได้ระบุ */
+export const beforeFrom = (value: unknown) => (typeof value === "string" && /^\d{1,15}$/.test(value) ? Number(value) : undefined);
+
+export const MAX_SEARCH = 50;

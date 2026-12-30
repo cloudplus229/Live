@@ -2,18 +2,16 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Shell } from "@/components/shell";
 import { number } from "@/lib/format";
-import { coinsFor, coinsSent, levelFor } from "@/lib/level";
+import { levelProgress } from "@/lib/level";
 import { currentUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Level" };
-const AHEAD = 5;
 
 export default async function Level() {
   const user = await currentUser();
   if (!user) redirect("/login?next=/level");
-  const coins = await coinsSent(user.id);
-  const level = levelFor(coins);
-  const [from, to] = [coinsFor(level), coinsFor(level + 1)];
+  const { level, coinsSent: coins, levelSteps } = await levelProgress(user.id);
+  const [from, to] = levelSteps;
   return (
     <Shell user={user} current="level">
       <div className="profile">
@@ -24,7 +22,7 @@ export default async function Level() {
         </div>
         <p className="muted">Level เพิ่มจากเหรียญที่ใช้ส่งของขวัญทั้งหมด คุณส่งไปแล้ว {number(coins)} เหรียญ</p>
         <dl className="stats">
-          {Array.from({ length: AHEAD }, (_, i) => level + 1 + i).map((l) => <div key={l}><dt>Level {number(l)}</dt><dd>{number(coinsFor(l))} เหรียญ</dd></div>)}
+          {levelSteps.slice(1).map((step, i) => <div key={step}><dt>Level {number(level + 1 + i)}</dt><dd>{number(step)} เหรียญ</dd></div>)}
         </dl>
       </div>
     </Shell>

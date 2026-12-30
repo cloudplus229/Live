@@ -16,32 +16,40 @@ class EmailField extends StatelessWidget {
   final FormFieldValidator<String> validator;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
-    controller: controller,
-    keyboardType: TextInputType.emailAddress,
-    autocorrect: false,
-    enableSuggestions: false,
-    maxLength: 254,
-    autofillHints: const [AutofillHints.email],
-    textInputAction: TextInputAction.next,
-    decoration: InputDecoration(counterText: '', labelText: label),
-    validator: validator,
+  Widget build(BuildContext context) => Field(
+    label,
+    child: TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.emailAddress,
+      autocorrect: false,
+      enableSuggestions: false,
+      maxLength: 254,
+      autofillHints: const [AutofillHints.email],
+      textInputAction: TextInputAction.next,
+      decoration: const InputDecoration(counterText: ''),
+      validator: validator,
+    ),
   );
 }
 
 class PhoneField extends StatelessWidget {
-  const PhoneField(this.controller, {super.key, this.validator = checkPhone});
+  const PhoneField(this.controller, {super.key, required this.hint, this.validator = checkPhone});
+  final String hint;
   final TextEditingController controller;
   final FormFieldValidator<String> validator;
 
   @override
-  Widget build(BuildContext context) => TextFormField(
-    controller: controller,
-    keyboardType: TextInputType.phone,
-    maxLength: 25,
-    autofillHints: const [AutofillHints.telephoneNumber],
-    decoration: const InputDecoration(counterText: '', labelText: 'เบอร์โทร', helperText: 'อีเมลและเบอร์โทรเห็นเฉพาะคุณและผู้ดูแลระบบ', helperMaxLines: 2),
-    validator: validator,
+  Widget build(BuildContext context) => Field(
+    'เบอร์โทร',
+    hint: hint,
+    child: TextFormField(
+      controller: controller,
+      keyboardType: TextInputType.phone,
+      maxLength: 25,
+      autofillHints: const [AutofillHints.telephoneNumber],
+      decoration: const InputDecoration(counterText: ''),
+      validator: validator,
+    ),
   );
 }
 
@@ -77,7 +85,7 @@ class _ContactFormState extends State<ContactForm> {
   }
 
   Future<void> _saved() async {
-    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('บันทึกแล้ว')));
+    if (mounted) say(context, 'บันทึกข้อมูลติดต่อแล้ว');
     try {
       await app.refresh();
     } catch (e) {
@@ -101,10 +109,10 @@ class _ContactFormState extends State<ContactForm> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 14,
           children: [
-            EmailField(_email, label: contact.emailVerified ? 'อีเมล (ยืนยันแล้ว)' : 'อีเมล', validator: _optional(contact.email, checkEmail)),
-            PhoneField(_phone, validator: _optional(contact.phone, checkPhone)),
+            EmailField(_email, label: contact.emailVerified ? 'อีเมล (ยืนยันแล้ว)' : (contact.unverified ? 'อีเมล (ยังไม่ได้ยืนยัน)' : 'อีเมล'), validator: _optional(contact.email, checkEmail)),
+            PhoneField(_phone, hint: 'เห็นเฉพาะคุณและผู้ดูแลระบบ', validator: _optional(contact.phone, checkPhone)),
             if (_step.error != null) ErrorLine(_step.error!),
-            FilledButton(onPressed: _step.busy ? null : _save, child: Text(_step.busy ? 'รอสักครู่' : 'บันทึกข้อมูลติดต่อ')),
+            FilledButton(onPressed: _step.busy ? null : _save, child: Text(_step.busy ? 'รอสักครู่' : (contact.unverified ? 'บันทึกและยืนยันอีเมล' : 'บันทึกข้อมูลติดต่อ'))),
           ],
         ),
       );

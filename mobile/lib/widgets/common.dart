@@ -3,6 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
+import 'icons.dart';
+
+void say(BuildContext context, String text) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
 
 class Avatar extends StatelessWidget {
   const Avatar(this.name, {super.key, this.image, this.size = 52, this.ring = false});
@@ -99,17 +102,17 @@ class Pill extends StatelessWidget {
 }
 
 class RoundButton extends StatelessWidget {
-  const RoundButton(this.icon, {super.key, required this.label, required this.onPressed, this.color = C.glass, this.iconColor = Colors.white, this.size = 44});
-  final IconData icon;
+  const RoundButton(this.icon, {super.key, required this.label, required this.onPressed, this.color = C.glass, this.iconColor = Colors.white, this.size = 44, this.iconSize = 22});
+  final Glyph icon;
   final String label;
   final VoidCallback? onPressed;
   final Color color, iconColor;
-  final double size;
+  final double size, iconSize;
 
   @override
   Widget build(BuildContext context) => IconButton(
     onPressed: onPressed,
-    icon: Icon(icon),
+    icon: GlyphIcon(icon, size: iconSize),
     tooltip: label,
     style: IconButton.styleFrom(
       backgroundColor: color,
@@ -122,17 +125,16 @@ class RoundButton extends StatelessWidget {
 }
 
 class Choice extends StatelessWidget {
-  const Choice(this.label, {super.key, required this.selected, required this.onTap, this.idle = C.panel});
+  const Choice(this.label, {super.key, required this.selected, required this.onTap});
   final String label;
   final bool selected;
   final VoidCallback? onTap;
-  final Color idle;
 
   @override
   Widget build(BuildContext context) => Semantics(
     selected: selected,
     button: true,
-    child: Pill(color: selected ? C.coral : idle, textColor: selected ? C.ink : C.muted, onTap: onTap, child: Text(label)),
+    child: Pill(color: selected ? C.coral : C.panel, textColor: selected ? C.ink : C.text, onTap: onTap, child: Text(label)),
   );
 }
 
@@ -165,7 +167,7 @@ class Sheet extends StatelessWidget {
           Row(
             children: [
               Expanded(child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
-              RoundButton(Icons.close_rounded, label: 'ปิด', color: C.soft, iconColor: C.text, onPressed: () => Navigator.pop(context)),
+              RoundButton(Glyph.close, label: 'ปิด', color: C.soft, iconColor: C.text, onPressed: () => Navigator.pop(context)),
             ],
           ),
           ...children,
@@ -189,11 +191,45 @@ class ErrorLine extends StatelessWidget {
   );
 }
 
+/// ชื่อช่องอยู่เหนือช่องกรอกเหมือนเว็บ สีและขนาดของชื่อตาม inputDecorationTheme
+class Field extends StatelessWidget {
+  const Field(this.label, {super.key, this.hint, required this.child});
+  final String label;
+  final String? hint;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 5,
+    children: [
+      ExcludeSemantics(child: Text(label, style: Theme.of(context).inputDecorationTheme.labelStyle)),
+      Semantics(label: label, hint: hint, child: child),
+      if (hint != null) ExcludeSemantics(child: Text(hint!, style: Theme.of(context).textTheme.bodySmall)),
+    ],
+  );
+}
+
+/// หัวของหน้าย่อย ปุ่มกลับอยู่หน้าชื่อหน้า
+class PageTitle extends StatelessWidget {
+  const PageTitle(this.title, {super.key});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    spacing: 8,
+    children: [
+      RoundButton(Glyph.back, label: 'กลับ', color: C.soft, iconColor: C.text, onPressed: () => Navigator.pop(context)),
+      Expanded(child: Text(title, style: Theme.of(context).textTheme.headlineMedium)),
+    ],
+  );
+}
+
 /// ข้อความกลางหน้าเมื่อไม่มีอะไรให้แสดง
 class Empty extends StatelessWidget {
-  const Empty({super.key, required this.title, required this.text, this.action, this.onAction});
-  final String title, text;
-  final String? action;
+  const Empty({super.key, this.title, required this.text, this.action, this.onAction});
+  final String text;
+  final String? title, action;
   final VoidCallback? onAction;
 
   @override
@@ -203,7 +239,7 @@ class Empty extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       spacing: 6,
       children: [
-        Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+        if (title != null) Text(title!, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
         Text(
           text,
           style: const TextStyle(color: C.muted),

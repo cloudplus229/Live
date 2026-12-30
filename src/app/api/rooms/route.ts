@@ -2,7 +2,7 @@ import { HttpError, limit, readJson, respond } from "@/lib/api";
 import { query } from "@/lib/db";
 import { liveRooms } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
-import { ageOn, MIN_HOST_AGE, parseRoom } from "@/lib/validate";
+import { ageOn, MAX_SEARCH, MIN_HOST_AGE, parseRoom } from "@/lib/validate";
 
 export const GET = (request: Request) =>
   respond(async () => {
@@ -10,7 +10,9 @@ export const GET = (request: Request) =>
     // ?following=1 เฉพาะห้องของคนที่ผู้ใช้ติดตาม
     const user = params.get("following") === "1" ? await currentUser() : undefined;
     if (user === null) throw new HttpError(401, "เข้าสู่ระบบก่อน");
-    return { rooms: await liveRooms({ category: params.get("category") ?? undefined, followerId: user?.id }) };
+    // ?q= ค้นจากชื่อห้องและชื่อผู้ไลฟ์
+    const search = params.get("q")?.trim().slice(0, MAX_SEARCH) || undefined;
+    return { rooms: await liveRooms({ category: params.get("category") ?? undefined, followerId: user?.id, search }) };
   });
 
 export const POST = (request: Request) =>

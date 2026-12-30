@@ -6,6 +6,7 @@ import '../models.dart';
 import '../state.dart';
 import '../theme.dart';
 import '../widgets/common.dart';
+import '../widgets/icons.dart';
 
 /// ถามที่อยู่เว็บเมื่อเปิดครั้งแรก ไม่มีหน้านี้ถ้าใส่ SERVER ไว้ตอนสร้างแอป
 class ServerScreen extends StatefulWidget {
@@ -52,20 +53,23 @@ class _ServerScreenState extends State<ServerScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             spacing: 14,
             children: [
-              const Icon(Icons.videocam_rounded, size: 72, color: C.coral),
+              const Center(child: LogoMark(size: 72)),
               Text('ต่อกับเว็บ Live', style: Theme.of(context).textTheme.headlineMedium, textAlign: TextAlign.center),
               const Text(
                 'ใส่โดเมนที่ใช้เปิดเว็บ ใส่ครั้งเดียว',
                 style: TextStyle(color: C.muted),
                 textAlign: TextAlign.center,
               ),
-              TextField(
-                controller: _address,
-                keyboardType: TextInputType.url,
-                autocorrect: false,
-                enableSuggestions: false,
-                decoration: const InputDecoration(labelText: 'ที่อยู่เว็บ', hintText: 'live.example.com'),
-                onSubmitted: (_) => _connect(),
+              Field(
+                'ที่อยู่เว็บ',
+                child: TextField(
+                  controller: _address,
+                  keyboardType: TextInputType.url,
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  decoration: const InputDecoration(hintText: 'live.example.com'),
+                  onSubmitted: (_) => _connect(),
+                ),
               ),
               if (_error != null) ErrorLine(_error!),
               FilledButton(onPressed: _busy ? null : _connect, child: Text(_busy ? 'กำลังต่อ' : 'ต่อ')),
