@@ -30,7 +30,7 @@
 .password button:hover { color: var(--text); }
 .login-error { padding: 10px 14px; border-radius: 12px; background: #ffe3e8; color: var(--danger); }
 .login .primary { min-height: 54px; margin-top: 4px; border-radius: 27px; font-size: 17px; }
-.login .primary:not(:disabled):hover { background: #5cc8ff; }
+.login .primary:not(:disabled):hover { background: #c9b6ff; }
 .login-switch { align-self: center; min-height: 44px; padding: 0 12px; color: var(--muted); }
 .login-switch b { margin-left: 4px; color: var(--coral-text); font-weight: 700; }
 .login-switch:hover b { text-decoration: underline; text-underline-offset: 4px; }

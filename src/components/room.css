@@ -7,7 +7,7 @@
 .chat-log .avatar { display: none; }
 .chat-gift { position: relative; font-weight: 600; white-space: nowrap; }
 .chat-gift img { display: inline-block; margin: -4px 0; vertical-align: middle; }
-.chat-log strong { color: #a8dfff; font-weight: 600; }
+.chat-log strong { color: #d6c7ff; font-weight: 600; }
 .host-tag { margin-right: 6px; padding: 1px 7px; border-radius: 8px; background: var(--coral); color: var(--ink); font-size: 12px; font-weight: 700; white-space: nowrap; text-shadow: none; }
 .chat-bar { width: 100%; }
 .chat-form { position: relative; flex: 1; min-width: 0; display: flex; }

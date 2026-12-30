@@ -8,8 +8,8 @@ import { Icon } from "./icons";
 
 /** แบนเนอร์ในตัว ใช้เมื่อแอดมินยังไม่ได้เพิ่มภาพ */
 const builtIn = (user: User | null) => [
-  { look: "sky", title: "เริ่มไลฟ์ของคุณ", text: "เปิดกล้องแล้วไลฟ์ได้เลย", image: "/gifts/mic.webp", href: user ? "/go-live" : "/login?next=/go-live" },
-  { look: "aqua", title: `รับฟรี ${TRIAL_COINS} เหรียญ`, text: "รับเหรียญทดลองได้ทุกวัน", image: "/gifts/rocket.webp", href: user ? "/me/coins" : "/login?next=/me" },
+  { look: "lilac", title: "เริ่มไลฟ์ของคุณ", text: "เปิดกล้องแล้วไลฟ์ได้เลย", image: "/gifts/mic.webp", href: user ? "/go-live" : "/login?next=/go-live" },
+  { look: "orchid", title: `รับฟรี ${TRIAL_COINS} เหรียญ`, text: "รับเหรียญทดลองได้ทุกวัน", image: "/gifts/rocket.webp", href: user ? "/me/coins" : "/login?next=/me" },
 ];
 
 /** ส่วนบนของหน้าแรกบนโทรศัพท์: โลโก้และแบนเนอร์ */
