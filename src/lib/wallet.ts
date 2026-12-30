@@ -13,7 +13,7 @@ export type GiftLook = { image: string; animation: string | null; effect: "float
 export type Gift = GiftLook & { id: string; name: string; price: number };
 export type Wallet = { coins: number; diamonds: number; trialReady: boolean };
 /** roomDiamonds คือยอดรวมของห้องหลังรับของขวัญชิ้นนี้ chatId คือข้อความในแชตที่บอกว่าส่งของขวัญ */
-export type GiftEvent = GiftLook & { id: string; sender: string; avatar: string | null; giftId: string; name: string; quantity: number; roomDiamonds: number; chatId: number };
+export type GiftEvent = GiftLook & { id: string; sender: string; avatar: string | null; giftId: string; name: string; /** ราคาต่อชิ้น ยิ่งแพงเอฟเฟกต์ยิ่งใหญ่ */ price: number; quantity: number; roomDiamonds: number; chatId: number };
 
 type Entry = { userId: string | null; currency: "coin" | "diamond"; amount: number };
 
@@ -130,7 +130,7 @@ export async function sendGift(input: SendInput): Promise<{ event: GiftEvent | n
       ])
     ).rows;
     const { image, animation, effect } = gift;
-    return { event: { id, sender: input.senderName, avatar: input.senderAvatar, giftId: gift.id, name: gift.name, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds, chatId: chat.id } };
+    return { event: { id, sender: input.senderName, avatar: input.senderAvatar, giftId: gift.id, name: gift.name, price: gift.price, image, animation, effect, quantity: input.quantity, roomDiamonds: total.diamonds, chatId: chat.id } };
   });
 }
 

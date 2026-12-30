@@ -2,9 +2,13 @@ import type { CSSProperties } from "react";
 import type { GiftEvent } from "@/lib/wallet";
 import { GiftArt } from "./gift-art";
 
-/** สองค่านี้ต้องไม่สั้นกว่าแอนิเมชันใน room.css */
+/** ต้องไม่สั้นกว่าแอนิเมชันใน room.css */
 export const FLOAT_MS = 4000;
-export const BIG_MS = 4600;
+
+/** ความอลังการตามราคาต่อชิ้น 0 คือปกติ ชิ้นแพงเล่นนานขึ้น ใหญ่ขึ้น และมีพลุกับฝนทอง */
+const tier = (gift: GiftEvent) => (gift.price >= 5000 ? 2 : gift.price >= 2000 ? 1 : 0);
+const SECONDS = [4.5, 6.5, 8.5];
+export const bigMs = (gift: GiftEvent) => SECONDS[tier(gift)] * 1000 + 100;
 
 const MAX_FLOATING = 16;
 
@@ -36,6 +40,26 @@ const Confetti = ({ count }: { count: number }) =>
 const Glints = ({ count }: { count: number }) =>
   many(count, (i) => (
     <i key={i} className="fx-glint" style={vars({ "--left": `${8 + scatter(i, 6) * 84}%`, "--top": `${6 + scatter(i, 7) * 60}%`, "--size": `${14 + scatter(i, 8) * 26}px`, "--wait": `${0.5 + scatter(i, 9) * 2.4}s` })} />
+  ));
+
+const SPARKS = 14;
+const COLORS = ["#ffd65a", "#ff5f8f", "#6fd3ff", "#b58bff", "#7df0a8"];
+
+/** พลุแตกทีละลูกตลอดเอฟเฟกต์ */
+const Fireworks = ({ count, seconds }: { count: number; seconds: number }) =>
+  many(count, (i) => (
+    <span
+      key={i}
+      className="fx-burst"
+      style={vars({ "--left": `${10 + scatter(i, 30) * 80}%`, "--top": `${8 + scatter(i, 31) * 42}%`, "--color": COLORS[i % COLORS.length], "--far": `${70 + scatter(i, 32) * 60}px`, "--wait": `${0.9 + (i / count) * (seconds - 2.6)}s` })}
+    >
+      {many(SPARKS, (k) => <i key={k} style={vars({ "--angle": `${(k / SPARKS) * 360}deg` })} />)}
+    </span>
+  ));
+
+const GoldRain = ({ count, seconds }: { count: number; seconds: number }) =>
+  many(count, (i) => (
+    <i key={i} className="fx-gold" style={vars({ "--left": `${scatter(i, 33) * 100}%`, "--size": `${7 + scatter(i, 34) * 9}px`, "--sway": `${(scatter(i, 35) - 0.5) * 120}px`, "--turn": `${500 + scatter(i, 36) * 900}deg`, "--wait": `${0.6 + scatter(i, 37) * (seconds - 3.4)}s` })} />
   ));
 
 /** คนที่ตั้งเครื่องให้ลดการเคลื่อนไหวได้ภาพนิ่ง */
@@ -115,7 +139,16 @@ function Effect({ gift }: { gift: GiftEvent }) {
 export function GiftEffects({ gifts }: { gifts: GiftEvent[] }) {
   return (
     <div className="fx" aria-hidden="true">
-      {gifts.map((gift) => <div key={gift.id} className="fx-layer" data-gift={gift.giftId}><Effect gift={gift} /></div>)}
+      {gifts.map((gift) => {
+        const level = isBig(gift) ? tier(gift) : 0;
+        const seconds = SECONDS[level];
+        return (
+          <div key={gift.id} className={["fx-layer", "fx-layer epic", "fx-layer epic legend"][level]} data-gift={gift.giftId} style={vars({ "--seconds": `${seconds}s` })}>
+            <Effect gift={gift} />
+            {level > 0 && <><Fireworks count={level * 5} seconds={seconds} /><GoldRain count={level * 22} seconds={seconds} /></>}
+          </div>
+        );
+      })}
     </div>
   );
 }

@@ -36,7 +36,7 @@ button.under-top { min-height: 44px; }
 .fx i { position: absolute; }
 
 /* ทำภาพไลฟ์ให้มืดลงเล็กน้อย ของขวัญจึงเด่นและดูลอยอยู่ข้างหน้า */
-.fx-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 32%, rgba(16, 6, 40, 0.25), rgba(10, 4, 26, 0.72) 75%); animation: fx-fade 4.5s ease both; }
+.fx-dim { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 32%, rgba(16, 6, 40, 0.25), rgba(10, 4, 26, 0.72) 75%); animation: fx-fade var(--seconds) ease both; }
 @keyframes fx-fade { 0%, 100% { opacity: 0; } 10%, 82% { opacity: 1; } }
 
 .fx-glint { left: var(--left); top: var(--top); width: var(--size); height: var(--size); opacity: 0; background: radial-gradient(circle, #fff 0 8%, transparent 30%), conic-gradient(from 45deg, transparent, transparent); animation: fx-glint 0.9s var(--wait) ease-in-out both; }
@@ -57,12 +57,12 @@ button.under-top { min-height: 44px; }
 }
 
 /* พุ่งจากไกลมากลางจอ */
-.fx-center { position: absolute; left: 50%; top: 30%; width: 0; height: 0; perspective: 700px; animation: fx-out 4.5s linear both; }
+.fx-center { position: absolute; left: 50%; top: 30%; width: 0; height: 0; perspective: 700px; animation: fx-out var(--seconds) linear both; }
 .fx-center > div { position: absolute; }
-.fx-rays { left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 214, 120, 0.5) 0 5deg, transparent 11deg 19deg, rgba(255, 240, 200, 0.32) 24deg, transparent 29deg 36deg); mask: radial-gradient(circle, #000 12%, transparent 66%); animation: fx-rays 4.5s linear both; }
+.fx-rays { left: -300px; top: -300px; width: 600px; height: 600px; border-radius: 50%; background: repeating-conic-gradient(rgba(255, 214, 120, 0.5) 0 5deg, transparent 11deg 19deg, rgba(255, 240, 200, 0.32) 24deg, transparent 29deg 36deg); mask: radial-gradient(circle, #000 12%, transparent 66%); animation: fx-rays var(--seconds) linear both; }
 .fx-halo { left: -190px; top: -190px; width: 380px; height: 380px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 226, 150, 0.85), rgba(255, 160, 40, 0.38) 38%, transparent 68%); animation: fx-halo 1.5s 0.35s ease-in-out infinite alternate both; }
 .fx-ring { left: -130px; top: -130px; width: 260px; height: 260px; border: 7px solid #ffe6a6; border-radius: 50%; box-shadow: 0 0 26px #ffb627, inset 0 0 26px #ffb627; opacity: 0; animation: fx-ring 0.9s 0.42s ease-out both; }
-.fx-hero { left: -135px; top: -135px; animation: fx-hero 4.5s both; }
+.fx-hero { left: -135px; top: -135px; animation: fx-hero var(--seconds) both; }
 .fx-hero img { filter: drop-shadow(0 18px 18px rgba(0, 0, 0, 0.45)); }
 .fx-confetti { width: var(--size); height: calc(var(--size) * 0.6); border-radius: 2px; background: linear-gradient(120deg, #fff3c4, #ffb627 45%, #b8690a); opacity: 0; animation: fx-confetti 2.5s var(--wait) cubic-bezier(0.1, 0.7, 0.5, 1) both; }
 .fx-confetti:nth-of-type(4n) { background: linear-gradient(120deg, #ffd0dc, #ff3d6e 50%, #8f0a35); }
@@ -88,7 +88,7 @@ button.under-top { min-height: 44px; }
 }
 
 /* แล่นเข้ามาจากไกล หยุดโชว์ แล้วพุ่งผ่านกล้อง */
-.fx-drive { position: absolute; left: calc(50% - 155px); top: 13%; width: 310px; height: 310px; animation: fx-drive 4.5s both; }
+.fx-drive { position: absolute; left: calc(50% - 155px); top: 13%; width: 310px; height: 310px; animation: fx-drive var(--seconds) both; }
 .fx-drive .fx-rumble { position: relative; }
 .fx-ground { position: absolute; left: 6%; bottom: 13%; width: 88%; height: 46px; border-radius: 50%; background: radial-gradient(closest-side, rgba(0, 0, 0, 0.6), transparent); }
 .fx-rumble { animation: fx-rumble 0.13s linear infinite alternate; }
@@ -107,7 +107,7 @@ button.under-top { min-height: 44px; }
 @keyframes fx-streak { 0% { transform: translateX(0); opacity: 0.8; } 100% { transform: translateX(-900px); opacity: 0; } }
 
 /* สั่นอยู่บนพื้นก่อน แล้วพุ่งขึ้น */
-.fx-launch { position: absolute; left: calc(50% - 135px); top: 100%; width: 270px; height: 270px; animation: fx-launch 4.4s both; }
+.fx-launch { position: absolute; left: calc(50% - 135px); top: 100%; width: 270px; height: 270px; animation: fx-launch var(--seconds) both; }
 .fx-launch .fx-rumble { position: relative; }
 .fx-exhaust { position: absolute; left: 50%; top: 74%; width: 76px; height: 620px; margin-left: -50px; border-radius: 38px; background: linear-gradient(#fff6cf, #ffb627 10%, rgba(255, 98, 30, 0.75) 26%, rgba(226, 214, 236, 0.4) 50%, transparent); filter: blur(7px); transform: rotate(4deg); transform-origin: top; animation: fx-exhaust 0.12s linear infinite alternate; }
 .fx-puff.cloud { animation: fx-cloud 2.3s var(--wait) ease-out both; }
@@ -125,6 +125,25 @@ button.under-top { min-height: 44px; }
 @keyframes fx-cloud { 0% { transform: scale(0.2); opacity: 0; } 15% { opacity: 0.95; } 100% { transform: translate(var(--x), var(--y)) scale(1.7); opacity: 0; } }
 @keyframes fx-flash { 0% { opacity: 0; } 12% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes fx-warp { 0% { transform: translateY(0); opacity: 0.8; } 100% { transform: translateY(calc(100cqh + 200px)); opacity: 0; } }
+
+/* ชิ้นราคาแพง ใหญ่ขึ้น มีพลุและฝนทอง ชิ้นแพงที่สุดเปลี่ยนฉากหลังเป็นท้องฟ้ากลางคืน */
+.epic .fx-center, .epic .fx-drive, .epic .fx-launch { scale: 1.12; }
+.legend .fx-center, .legend .fx-drive, .legend .fx-launch { scale: 1.25; }
+.legend .fx-dim { background: radial-gradient(ellipse at 50% 32%, rgba(120, 50, 220, 0.45), rgba(24, 10, 80, 0.72) 45%, rgba(6, 3, 24, 0.88) 85%); }
+.fx-burst { position: absolute; left: var(--left); top: var(--top); }
+.fx-burst i { left: -2px; top: 0; width: 4px; height: 16px; border-radius: 2px; background: linear-gradient(#fff, var(--color) 40%, transparent); opacity: 0; animation: fx-spark 1.4s var(--wait) cubic-bezier(0.1, 0.75, 0.4, 1) both; }
+.fx-gold { left: var(--left); top: -20px; width: var(--size); height: var(--size); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #ffc94d 45%, #a85c05); opacity: 0; animation: fx-gold 2.6s var(--wait) linear both; }
+@keyframes fx-spark {
+  0% { transform: rotate(var(--angle)) translateY(0) scaleY(0.4); opacity: 0; }
+  8% { opacity: 1; }
+  55% { opacity: 1; }
+  100% { transform: rotate(var(--angle)) translateY(calc(var(--far) * -1)) scaleY(1); opacity: 0; }
+}
+@keyframes fx-gold {
+  0% { transform: translate(0, 0) rotate3d(1, 0.5, 0.2, 0deg); opacity: 1; }
+  80% { opacity: 1; }
+  100% { transform: translate(var(--sway), calc(100cqh + 40px)) rotate3d(1, 0.5, 0.2, var(--turn)); opacity: 0; }
+}
 
 /* คนที่ตั้งเครื่องให้ลดการเคลื่อนไหวเห็นของขวัญนิ่ง ๆ กลางจอแทน */
 @media (prefers-reduced-motion: reduce) {

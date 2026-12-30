@@ -9,7 +9,14 @@ from PIL import Image
 
 STILL = 192
 # ชิ้นเล็กลอยพร้อมกันหลายชิ้น จึงใช้ภาพเล็กเพื่อไม่ให้มือถือกระตุก
-LOOP = {"mic": 440, "crown": 440, "tuktuk": 480, "rocket": 440}
+LOOP = {
+    **dict.fromkeys(["cake", "bear", "ring", "trophy"], 400),
+    **dict.fromkeys(["mic", "crown", "rocket", "elephant", "chest", "ufo"], 440),
+    "tuktuk": 480,
+    **dict.fromkeys(["car", "helicopter", "yacht", "island", "castle", "jet", "throne"], 520),
+    # ดาวและวงโคจรเยอะ ไฟล์จึงใหญ่กว่าชิ้นอื่น
+    "universe": 450,
+}
 SMALL_LOOP = 176
 FRAME_MS = 66
 
