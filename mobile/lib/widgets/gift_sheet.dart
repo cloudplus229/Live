@@ -132,7 +132,7 @@ class _GiftSheetState extends State<GiftSheet> {
                   ),
                 ),
               ),
-              if (wallet.trialReady) TextButton(onPressed: _busy ? null : () => _run(app.api.claimTrial), child: const Text('รับฟรี 1,000 เหรียญ')),
+              if (wallet.trialReady) TextButton(onPressed: _busy ? null : () => _run(app.api.claimTrial), child: const Text('รับฟรี $trialCoins เหรียญ')),
             ],
           ),
           FilledButton(onPressed: _busy || gift == null || cost > wallet.coins ? null : () => _send(gift), child: Text(cost > wallet.coins ? 'เหรียญไม่พอ' : 'ส่ง ${number(cost)} เหรียญ')),
@@ -160,7 +160,9 @@ class _GiftSheetState extends State<GiftSheet> {
             children: [
               ServerImage(gift.image, size: 60),
               Text(gift.name, style: const TextStyle(fontSize: 14), textAlign: TextAlign.center),
-              FittedBox(child: Text('${number(gift.price)} เหรียญ', style: const TextStyle(fontSize: 13, color: C.muted))),
+              FittedBox(
+                child: Text('${number(gift.price)} เหรียญ', style: const TextStyle(fontSize: 13, color: C.muted)),
+              ),
             ],
           ),
         ),

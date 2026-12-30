@@ -13,8 +13,8 @@ export const GET = () =>
     const user = await currentUser();
     if (!user) return { me: null };
     const [wallet, counts, level, liveRoom] = await Promise.all([getWallet(user.id), followCounts(user.id), getLevel(user.id), liveRoomOf(user.id)]);
-    const { id, username, displayName, canHost } = user;
-    return { me: { id, username, displayName, canHost, wallet, ...counts, level, liveRoom } };
+    const { id, username, displayName, avatar, canHost } = user;
+    return { me: { id, username, displayName, avatar, canHost, wallet, ...counts, level, liveRoom } };
   });
 
 export const POST = (request: Request) =>

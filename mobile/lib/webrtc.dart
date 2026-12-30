@@ -75,7 +75,8 @@ Future<Connection> _negotiate(RTCPeerConnection peer, ({Uri url, String token}) 
     peer.onIceGatheringState = (state) {
       if (state == RTCIceGatheringState.RTCIceGatheringStateComplete && !gathered.isCompleted) gathered.complete();
     };
-    await peer.setLocalDescription(await peer.createOffer());
+    // ค่าเริ่มต้นของตัวเชื่อมบน Android และ iOS คือขอรับภาพและเสียงด้วย ทำให้มีช่องเกินและเซิร์ฟเวอร์ไม่รับไลฟ์
+    await peer.setLocalDescription(await peer.createOffer({'mandatory': <String, dynamic>{}, 'optional': <dynamic>[]}));
     // เซิร์ฟเวอร์มี IP สาธารณะ จึงส่ง offer ครั้งเดียวได้โดยไม่ต้องรอรายชื่อที่อยู่ครบ
     await gathered.future.timeout(_gatherTime, onTimeout: () {});
     final offer = (await peer.getLocalDescription())!.sdp!;

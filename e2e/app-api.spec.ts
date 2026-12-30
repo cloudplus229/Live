@@ -9,7 +9,7 @@ test("API ที่แอปมือถือใช้: โปรไฟล์ �
   await register(host, { name: "ผู้ไลฟ์ในแอป" });
   await goLive(host, "ทดสอบแอป");
   const { me: hostMe } = await (await host.request.get("/api/me")).json();
-  expect(hostMe).toMatchObject({ displayName: "ผู้ไลฟ์ในแอป", canHost: true, level: 1, followers: 0, wallet: { coins: 1000 }, liveRoom: { title: "ทดสอบแอป" } });
+  expect(hostMe).toMatchObject({ displayName: "ผู้ไลฟ์ในแอป", canHost: true, level: 1, followers: 0, wallet: { coins: 10 }, liveRoom: { title: "ทดสอบแอป" } });
 
   const viewer = await newPage(browser);
   await register(viewer, { name: "ผู้ชมในแอป" });
@@ -20,4 +20,8 @@ test("API ที่แอปมือถือใช้: โปรไฟล์ �
   await viewer.request.post(follow, { data: { following: true } });
   expect(await (await viewer.request.get(follow)).json()).toEqual({ following: true });
   await expect.poll(followed, { timeout: 15_000 }).toEqual([hostMe.liveRoom.id]);
+
+  const { avatar } = await (await host.request.post("/api/me/avatar", { headers: { "Content-Type": "image/jpeg" }, data: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) })).json();
+  expect(avatar).toMatch(/^\/api\/avatars\//);
+  expect((await (await host.request.get("/api/me")).json()).me.avatar).toBe(avatar);
 });
