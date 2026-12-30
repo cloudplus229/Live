@@ -16,6 +16,20 @@ const _maxVideoBitrate = 1500000;
 bool get _android => !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 bool get _ios => !kIsWeb && defaultTargetPlatform == TargetPlatform.iOS;
 
+/// ตัวเข้ารหัส VP8 ในชิปของโทรศัพท์บางรุ่นไม่ส่งภาพออกมาเลย จึงใช้ของ WebRTC เองซึ่งเหมือนกันทุกเครื่อง ต้องเรียกก่อนใช้กล้องหรือวิดีโอครั้งแรก
+Future<void> prepareVideo() async {
+  if (!_android) return;
+  try {
+    await WebRTC.initialize(
+      options: {
+        'forceSWCodecList': ['VP8'],
+      },
+    );
+  } catch (e) {
+    debugPrint('ตั้งค่าวิดีโอไม่ได้: $e');
+  }
+}
+
 /// ผู้ชมใช้ช่องเสียงแบบสื่อ ดังออกลำโพงและไม่ต้องขอสิทธิ์ไมค์ ผู้ไลฟ์ใช้แบบสนทนาเพื่อตัดเสียงสะท้อน
 Future<void> prepareAudio({required bool hosting}) async {
   try {
@@ -104,7 +118,74 @@ Future<Connection> _negotiate(RTCPeerConnection peer, ({Uri url, String token}) 
   }
 }
 
-Future<Connection> publish(({Uri url, String token}) access, MediaStream stream) async {
+/// วิธีส่งภาพ เรียงตามลำดับที่ลอง ถ้าวิธีหนึ่งไม่มีภาพออกจากเครื่องให้ลองวิธีถัดไป
+enum VideoPlan {
+  vp8('VP8', tuned: true),
+  h264('H264', tuned: false),
+  plainVp8('VP8', tuned: false);
+
+  const VideoPlan(this.codec, {required this.tuned});
+  final String codec;
+
+  /// จำกัดบิตเรตและคงขนาดภาพ
+  final bool tuned;
+}
+
+enum VideoFault { camera, encoder }
+
+/// รอจนภาพออกจากเครื่องจริง คืน fault เป็น null เมื่อส่งแล้ว detail ใช้หาสาเหตุจากภาพหน้าจอของผู้ใช้
+Future<({VideoFault? fault, String detail})> checkVideo(Connection connection) async {
+  const every = Duration(milliseconds: 250);
+  // เวลารวมถึงช่วงที่ยังต่อสายไม่เสร็จ
+  final deadline = DateTime.now().add(const Duration(seconds: 15));
+  DateTime? connectedAt;
+  var frames = 0, encoded = 0;
+  String encoder = '';
+  while (DateTime.now().isBefore(deadline) && !connection._lost.isCompleted) {
+    if (connection.connected.value) connectedAt ??= DateTime.now();
+    if (connectedAt != null) {
+      // สถิติอ่านไม่ได้ชั่วคราวให้ลองรอบถัดไป
+      for (final report in await connection.peer.getStats().catchError((_) => <StatsReport>[])) {
+        final values = report.values;
+        if (values['kind'] != 'video') continue;
+        if (report.type == 'media-source') frames = (values['frames'] as num?)?.toInt() ?? 0;
+        if (report.type == 'outbound-rtp') {
+          if (((values['packetsSent'] as num?) ?? 0) > 0) return (fault: null, detail: '');
+          encoded = (values['framesEncoded'] as num?)?.toInt() ?? 0;
+          encoder = '${values['encoderImplementation'] ?? ''}';
+        }
+      }
+      if (DateTime.now().difference(connectedAt) > const Duration(seconds: 5)) break;
+    }
+    await Future<void>.delayed(every);
+  }
+  if (connectedAt == null) throw ApiError(0, 'ต่อเซิร์ฟเวอร์วิดีโอไม่ได้ ลองใหม่อีกครั้ง');
+  final detail = 'กล้อง $frames เข้ารหัส $encoded ${encoder.isEmpty ? '-' : encoder}';
+  debugPrint('ภาพไม่ออกจากเครื่อง: $detail');
+  return (fault: frames == 0 ? VideoFault.camera : VideoFault.encoder, detail: detail);
+}
+
+/// เสนอเฉพาะรูปแบบภาพที่เลือก เซิร์ฟเวอร์จึงเลือกแบบอื่นไม่ได้
+Future<void> _useCodec(RTCRtpTransceiver transceiver, String codec) async {
+  try {
+    final all = (await getRtpSenderCapabilities('video')).codecs ?? const <RTCRtpCodecCapability>[];
+    bool named(RTCRtpCodecCapability c, String name) => c.mimeType.toLowerCase() == 'video/${name.toLowerCase()}';
+    final chosen = [
+      for (final c in all)
+        if (named(c, codec)) c,
+    ];
+    if (chosen.isEmpty) return;
+    await transceiver.setCodecPreferences([
+      ...chosen,
+      for (final c in all)
+        if (named(c, 'rtx')) c,
+    ]);
+  } catch (e) {
+    debugPrint('เลือกรูปแบบภาพไม่ได้: $e');
+  }
+}
+
+Future<Connection> publish(({Uri url, String token}) access, MediaStream stream, {VideoPlan plan = VideoPlan.vp8}) async {
   final peer = await createPeerConnection({'sdpSemantics': 'unified-plan'});
   for (final track in stream.getTracks()) {
     final video = track.kind == 'video';
@@ -114,10 +195,11 @@ Future<Connection> publish(({Uri url, String token}) access, MediaStream stream)
       init: RTCRtpTransceiverInit(
         direction: TransceiverDirection.SendOnly,
         streams: [stream],
-        sendEncodings: video ? [RTCRtpEncoding(maxBitrate: _maxVideoBitrate, maxFramerate: 30)] : null,
+        sendEncodings: video && plan.tuned ? [RTCRtpEncoding(maxBitrate: _maxVideoBitrate, maxFramerate: 30)] : null,
       ),
     );
-    if (video) await _keepResolution(transceiver.sender);
+    if (video) await _useCodec(transceiver, plan.codec);
+    if (video && plan.tuned) await _keepResolution(transceiver.sender);
   }
   return _negotiate(peer, access);
 }
