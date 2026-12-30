@@ -5,9 +5,8 @@ export default async function Log({ searchParams }: { searchParams: Promise<{ be
   const actions = await listActions({ before: beforeFrom((await searchParams).before) });
   return (
     <>
-      <h1>บันทึก</h1>
-      <p className="muted">ทุกอย่างที่แอดมินทำ แก้หรือลบไม่ได้</p>
-      <ActionList actions={actions} path="/admin/log" />
+      <header className="head"><div><h1>บันทึก</h1><p className="muted">ทุกอย่างที่แอดมินทำ แก้หรือลบไม่ได้</p></div></header>
+      <section><ActionList actions={actions} path="/admin/log" /></section>
     </>
   );
 }

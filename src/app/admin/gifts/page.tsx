@@ -9,13 +9,12 @@ export default async function Gifts({ searchParams }: { searchParams: Promise<{ 
   const editing = gifts.find((g) => g.id === edit);
   return (
     <>
-      <div className="row between">
-        <h1>ของขวัญ</h1>
+      <header className="head">
+        <div><h1>ของขวัญ</h1><p className="muted">ราคาใหม่มีผลกับการส่งครั้งต่อไปทันที ของขวัญที่ส่งไปแล้วไม่เปลี่ยน</p></div>
         <Link className="primary" href="/admin/gifts?edit=new" scroll={false}>เพิ่มของขวัญ</Link>
-      </div>
-      <p className="muted">ราคาใหม่มีผลกับการส่งครั้งต่อไปทันที ของขวัญที่ส่งไปแล้วไม่เปลี่ยน</p>
+      </header>
       {(editing || edit === "new") && (
-        <section className="panel" aria-label={editing ? `แก้${editing.name}` : "เพิ่มของขวัญ"}>
+        <section aria-label={editing ? `แก้${editing.name}` : "เพิ่มของขวัญ"}>
           <div className="row between"><h2>{editing ? `แก้${editing.name}` : "เพิ่มของขวัญ"}</h2><Link className="muted" href="/admin/gifts" scroll={false}>ปิด</Link></div>
           <GiftForm key={edit} gift={editing} />
         </section>
