@@ -4,11 +4,16 @@ import { useLayoutEffect, useRef, useState } from "react";
 import type { ChatMessage } from "@/lib/chat";
 import { message as errorText, request } from "@/lib/client";
 import { MAX_CHAT_LENGTH } from "@/lib/validate";
+import { GiftArt } from "./gift-art";
 import { Icon } from "./icons";
 import { initial } from "./room-card";
 
 const NEAR_END_PX = 40;
 const QUICK = ["😍", "👏", "😂", "🎉", "❤️"];
+
+const GiftLine = ({ gift }: { gift: NonNullable<ChatMessage["gift"]> }) => (
+  <span className="chat-gift">ส่ง<span className="hidden">{gift.name}</span> <GiftArt src={gift.image} size={28} /> ×{gift.quantity}</span>
+);
 
 export function ChatLog({ messages, light }: { messages: ChatMessage[]; light?: boolean }) {
   const box = useRef<HTMLDivElement>(null);
@@ -30,7 +35,7 @@ export function ChatLog({ messages, light }: { messages: ChatMessage[]; light?: 
       {messages.map((m) => (
         <p key={m.id} data-initial={initial(m.name)}>
           {m.host && <span className="host-tag">ผู้ไลฟ์</span>}
-          <strong>{m.name}</strong> {m.text}
+          <strong>{m.name}</strong> {m.gift ? <GiftLine gift={m.gift} /> : m.text}
         </p>
       ))}
     </div>
