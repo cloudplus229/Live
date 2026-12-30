@@ -149,6 +149,23 @@ button:disabled { opacity: 0.55; cursor: default; }
 .tabbar .tabbar-live { width: 60px; min-width: 0; height: 60px; border-radius: 30px; background: var(--coral); color: var(--ink); }
 .profile { display: flex; flex-direction: column; gap: 18px; width: 100%; max-width: 520px; margin: 0 auto; padding: 24px 10px; }
 
+/* โปรไฟล์บนโทรศัพท์ จอคอมใช้แบบรายการเดิม */
+@media (max-width: 899.98px) {
+  .me { flex: 1; }
+  .me .wide-only { display: none; }
+  .me > header { flex-direction: column; gap: 10px; text-align: center; }
+  .me > header > div { max-width: 100%; }
+  .me h1 { font-size: 24px; overflow-wrap: anywhere; }
+  .me .avatar { width: 112px; height: 112px; border-radius: 56px; font-size: 46px; }
+  .me .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .me .stats > div:not(.wide-only) { position: relative; flex-direction: column; align-items: center; padding: 12px 4px; border: 0; border-radius: 14px; background: var(--panel); font-size: 14px; }
+  .me .stats dd { order: -1; font-size: 20px; font-weight: 700; }
+  .coins-link { position: absolute; inset: 0; border-radius: 14px; }
+  .settings-link { display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 14px; border-radius: 14px; background: var(--panel); font-weight: 600; }
+  .me > .secondary { margin-top: auto; }
+  .version { text-align: center; }
+}
+
 /* จุดเปลี่ยนนี้ต้องตรงกับ src/components/featured.tsx */
 @media (min-width: 900px) {
   .phone, .tabbar, .categories .phone { display: none; }
