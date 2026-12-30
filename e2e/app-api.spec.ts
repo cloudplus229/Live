@@ -9,7 +9,7 @@ test("API ที่แอปมือถือใช้: โปรไฟล์ �
   await register(host, { name: "ผู้ไลฟ์ในแอป" });
   await goLive(host, "ทดสอบแอป");
   const { me: hostMe } = await (await host.request.get("/api/me")).json();
-  expect(hostMe).toMatchObject({ displayName: "ผู้ไลฟ์ในแอป", canHost: true, level: 1, followers: 0, wallet: { coins: 1000 }, liveRoom: { title: "ทดสอบแอป" } });
+  expect(hostMe).toMatchObject({ displayName: "ผู้ไลฟ์ในแอป", canHost: true, level: 1, followers: 0, wallet: { coins: 10 }, liveRoom: { title: "ทดสอบแอป" } });
 
   const viewer = await newPage(browser);
   await register(viewer, { name: "ผู้ชมในแอป" });

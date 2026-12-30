@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { CopyUsername } from "@/components/copy-username";
 import { Icon } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { Shell } from "@/components/shell";
@@ -20,7 +21,7 @@ export default async function Me() {
   return (
     <Shell user={user} current="me">
       <div className="profile me">
-        <header className="row"><AvatarPicker name={user.displayName} avatar={user.avatar} /><div><h1>{user.displayName}</h1><p className="phone">Level {number(level)}</p><p className="muted wide-only">@{user.username}</p></div></header>
+        <header className="row"><AvatarPicker name={user.displayName} avatar={user.avatar} /><div><h1>{user.displayName}</h1><CopyUsername username={user.username} /><p className="phone">Level {number(level)}</p></div></header>
         <dl className="stats">
           <div><dt>ผู้ติดตาม</dt><dd>{number(counts.followers)}</dd></div>
           <div><dt>กำลังติดตาม</dt><dd>{number(counts.following)}</dd></div>
