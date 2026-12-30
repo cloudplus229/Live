@@ -21,6 +21,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
   const [room, setRoom] = useState(initial);
   const [playing, setPlaying] = useState(false);
   const [stalled, setStalled] = useState(false);
+  const [soundOnly, setSoundOnly] = useState(false);
   const [silent, setSilent] = useState(false);
   const [wide, setWide] = useState(false);
   const [sheet, setSheet] = useState<{ kind: "gift"; gift?: string } | { kind: "coins" } | null>(null);
@@ -56,7 +57,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
       }
     }
 
-    void keepWatching(id, signal, { stream: (stream) => void play(stream), lost: () => setStalled(true), retry: () => setPlaying(false) });
+    void keepWatching(id, signal, { stream: (stream) => void play(stream), hasVideo: (has) => setSoundOnly(!has), lost: () => setStalled(true), retry: () => setPlaying(false) });
     const leave = () => control.abort();
     // กลับมาด้วยปุ่มย้อนกลับ หน้าอาจถูกคืนจากแคชทั้งที่ปิดวิดีโอไปแล้ว
     const restore = (e: PageTransitionEvent) => e.persisted && window.location.reload();
@@ -101,7 +102,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
     <main className={`stage watch${ended ? " over no-bar" : viewer === "host" ? " no-bar" : ""}`}>
       {/* รายการในแถบข้างและไลฟ์ที่แนะนำมีเฉพาะบนคอม */}
       {desktop && <AutoRefresh seconds={30} />}
-      <video ref={video} className={wide ? "wide" : undefined} autoPlay playsInline onPlaying={() => setPlaying(true)} onResize={(e) => setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
+      <video ref={video} className={wide ? "wide" : undefined} autoPlay playsInline onPlaying={(e) => setPlaying(e.currentTarget.videoWidth > 0)} onResize={(e) => setWide(e.currentTarget.videoWidth > e.currentTarget.videoHeight)} aria-label={`ไลฟ์ของ ${room.hostName}`} />
       {ended ? (
         <div className="center">
           <h1>ไลฟ์นี้จบแล้ว</h1>
@@ -109,7 +110,7 @@ export function ViewerStage({ initial, viewer, following }: { initial: Room; fol
           <Link className="primary" href="/">ดูห้องอื่น</Link>
         </div>
       ) : (
-        !playing && <div className="center" role="status"><p>{stalled || !room.online ? "สัญญาณผู้ไลฟ์หลุด รอสักครู่" : "กำลังต่อภาพ"}</p></div>
+        !playing && <div className="center" role="status"><p>{stalled || !room.online ? "สัญญาณผู้ไลฟ์หลุด รอสักครู่" : soundOnly ? "ผู้ไลฟ์ส่งมาแต่เสียง รอภาพสักครู่" : "กำลังต่อภาพ"}</p></div>
       )}
       <div className="top">
         <span className="pill"><span>{room.hostName}</span></span>
