@@ -1,0 +1,42 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'screens/home.dart';
+import 'screens/server.dart';
+import 'state.dart';
+import 'theme.dart';
+
+void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  LicenseRegistry.addLicense(() async* {
+    yield LicenseEntryWithLineBreaks(const ['Anuphan'], await rootBundle.loadString('assets/fonts/OFL.txt'));
+  });
+  app.load();
+  runApp(const LiveApp());
+}
+
+class LiveApp extends StatelessWidget {
+  const LiveApp({super.key});
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Live',
+    theme: theme,
+    debugShowCheckedModeBanner: false,
+    locale: const Locale('th'),
+    supportedLocales: const [Locale('th')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: ListenableBuilder(
+      listenable: app,
+      builder: (_, _) => !app.ready
+          ? const Scaffold(
+              body: Center(child: Icon(Icons.videocam_rounded, size: 72, color: C.coral)),
+            )
+          : app.hasServer
+          ? const MainScreen()
+          : const ServerScreen(),
+    ),
+  );
+}

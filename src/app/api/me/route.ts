@@ -1,7 +1,21 @@
 import { HttpError, limit, readJson, respond } from "@/lib/api";
 import { query } from "@/lib/db";
+import { followCounts } from "@/lib/follows";
+import { getLevel } from "@/lib/level";
+import { liveRoomOf } from "@/lib/rooms";
 import { currentUser } from "@/lib/session";
 import { parseDisplayName } from "@/lib/validate";
+import { getWallet } from "@/lib/wallet";
+
+/** ข้อมูลหน้าโปรไฟล์สำหรับแอปมือถือ me เป็น null เมื่อยังไม่ได้เข้าสู่ระบบ */
+export const GET = () =>
+  respond(async () => {
+    const user = await currentUser();
+    if (!user) return { me: null };
+    const [wallet, counts, level, liveRoom] = await Promise.all([getWallet(user.id), followCounts(user.id), getLevel(user.id), liveRoomOf(user.id)]);
+    const { id, username, displayName, canHost } = user;
+    return { me: { id, username, displayName, canHost, wallet, ...counts, level, liveRoom } };
+  });
 
 export const POST = (request: Request) =>
   respond(async () => {

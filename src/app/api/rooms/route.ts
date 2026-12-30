@@ -5,7 +5,13 @@ import { currentUser } from "@/lib/session";
 import { ageOn, MIN_HOST_AGE, parseRoom } from "@/lib/validate";
 
 export const GET = (request: Request) =>
-  respond(async () => ({ rooms: await liveRooms({ category: new URL(request.url).searchParams.get("category") ?? undefined }) }));
+  respond(async () => {
+    const params = new URL(request.url).searchParams;
+    // ?following=1 เฉพาะห้องของคนที่ผู้ใช้ติดตาม
+    const user = params.get("following") === "1" ? await currentUser() : undefined;
+    if (user === null) throw new HttpError(401, "เข้าสู่ระบบก่อน");
+    return { rooms: await liveRooms({ category: params.get("category") ?? undefined, followerId: user?.id }) };
+  });
 
 export const POST = (request: Request) =>
   respond(async () => {
