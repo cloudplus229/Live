@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { message, request, RequestError } from "@/lib/client";
+import { TRIAL_COINS } from "@/lib/validate";
 import type { Gift, Wallet } from "@/lib/wallet";
 import { GiftArt } from "./gift-art";
 import { Icon } from "./icons";
@@ -88,7 +89,7 @@ export function GiftSheet({ roomId, gift: first = "", onClose }: { roomId: strin
           </div>
           <div className="row between small">
             <span>เหรียญ <strong aria-label="เหรียญคงเหลือ">{number(wallet.coins)}</strong></span>
-            {wallet.trialReady && <button className="text-button" disabled={busy} onClick={() => run(() => request("/api/wallet/trial", {}))}>รับฟรี 1,000 เหรียญ</button>}
+            {wallet.trialReady && <button className="text-button" disabled={busy} onClick={() => run(() => request("/api/wallet/trial", {}))}>รับฟรี {TRIAL_COINS} เหรียญ</button>}
           </div>
           <button className="primary" disabled={busy || !gift || cost > wallet.coins} onClick={send}>{cost > wallet.coins ? "เหรียญไม่พอ" : `ส่ง ${number(cost)} เหรียญ`}</button>
         </>

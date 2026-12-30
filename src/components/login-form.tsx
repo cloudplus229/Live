@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { message, request } from "@/lib/client";
+import { TRIAL_COINS } from "@/lib/validate";
 import { Icon } from "./icons";
 import { LoginScene } from "./login-scene";
 import "./login.css";
@@ -49,7 +50,7 @@ export function LoginForm({ next }: { next: string }) {
         <div className="login-body">
           <header>
             <h1>{creating ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</h1>
-            <p className="muted">{creating ? "สมัครฟรี รับ 1,000 เหรียญทดลองไว้ส่งของขวัญ" : purpose(next)}</p>
+            <p className="muted">{creating ? `สมัครฟรี รับ ${TRIAL_COINS} เหรียญทดลองไว้ส่งของขวัญ` : purpose(next)}</p>
           </header>
           <form className="form" onSubmit={submit}>
             <div className="field">

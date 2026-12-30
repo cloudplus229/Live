@@ -1,5 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { createHash, randomUUID } from "node:crypto";
 import { expect, type Browser, type Page } from "@playwright/test";
+import pg from "pg";
 
 export const unique = () => `u${Date.now().toString(36)}${Math.floor(Math.random() * 1e4)}`;
 
@@ -31,7 +33,27 @@ export async function expectMoving(page: Page) {
 }
 
 // ต้องมี DATABASE_URL เพราะสิทธิ์แอดมินให้ได้จากเซิร์ฟเวอร์เท่านั้น
-const grant = (username: string) => execFileSync("node", ["scripts/admin.mjs", "grant", username], { env: { ...process.env, DATABASE_URL: process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live" } });
+const databaseUrl = process.env.DATABASE_URL ?? "postgres://live:live@127.0.0.1:5432/live";
+
+/** เติมให้คนที่เข้าสู่ระบบอยู่มีเหรียญครบ 1,000 เพราะเหรียญทดลองไม่พอส่งของขวัญชิ้นใหญ่ */
+export async function fund(page: Page): Promise<void> {
+  const token = (await page.context().cookies()).find((c) => c.name === "live_session")!.value;
+  const client = new pg.Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    await client.query(
+      `WITH old AS (SELECT w.user_id, w.coins FROM wallets w JOIN sessions s USING (user_id) WHERE s.token_hash = $1),
+         entries AS (INSERT INTO ledger_entries (transaction_id, kind, user_id, currency, amount)
+           SELECT $2::uuid, 'topup', v.id, 'coin', v.sign * (1000 - coins) FROM old, LATERAL (VALUES (user_id, 1), (NULL, -1)) AS v(id, sign))
+       UPDATE wallets w SET coins = 1000 FROM old WHERE w.user_id = old.user_id`,
+      [createHash("sha256").update(token).digest("hex"), randomUUID()],
+    );
+  } finally {
+    await client.end();
+  }
+}
+
+const grant = (username: string) => execFileSync("node", ["scripts/admin.mjs", "grant", username], { env: { ...process.env, DATABASE_URL: databaseUrl } });
 
 export async function username(page: Page): Promise<string> {
   await page.goto("/me");

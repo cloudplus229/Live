@@ -1,6 +1,8 @@
 export const CATEGORIES = ["ดนตรี", "พูดคุย", "เกม", "อาหาร", "ศิลปะ", "อื่น ๆ"];
 export const MIN_HOST_AGE = 18;
 export const MIN_GIFT_AGE = 18;
+/** เหรียญทดลองที่ได้ตอนสมัคร และรับเพิ่มได้วันละครั้ง */
+export const TRIAL_COINS = 10;
 
 export class InputError extends Error {}
 

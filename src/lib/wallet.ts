@@ -3,8 +3,8 @@ import type pg from "pg";
 import { logAction } from "./admin";
 import { HttpError } from "./api";
 import { query, transaction } from "./db";
+import { TRIAL_COINS } from "./validate";
 
-export const TRIAL_COINS = 1000;
 /** เพชรที่ผู้ไลฟ์ได้ต่อหนึ่งเหรียญ ต้องกำหนดส่วนแบ่งจริงก่อนเปิดขายเหรียญ */
 const DIAMONDS_PER_COIN = 1;
 

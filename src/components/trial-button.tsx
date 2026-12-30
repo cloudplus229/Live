@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { message, request } from "@/lib/client";
+import { TRIAL_COINS } from "@/lib/validate";
 
 export function TrialButton() {
   const router = useRouter();
@@ -20,7 +21,7 @@ export function TrialButton() {
           router.refresh();
         }}
       >
-        รับฟรี 1,000 เหรียญ
+        รับฟรี {TRIAL_COINS} เหรียญ
       </button>
       {error && <p className="error" role="alert">{error}</p>}
     </>

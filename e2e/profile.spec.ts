@@ -12,7 +12,7 @@ test("โปรไฟล์บนโทรศัพท์ เปลี่ยน�
 
   await page.getByRole("link", { name: "ดูเหรียญ" }).click();
   await expect(page.getByText("เพชรที่ได้รับ")).toBeVisible();
-  await expect(page.getByText("1,000", { exact: true })).toBeVisible();
+  await expect(page.getByText("10", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "กลับไปโปรไฟล์" }).click();
 
   await page.getByRole("link", { name: "ตั้งค่า" }).click();

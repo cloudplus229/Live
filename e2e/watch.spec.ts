@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { expectMoving, goLive, newPage, register, unique } from "./helpers";
+import { expectMoving, fund, goLive, newPage, register, unique } from "./helpers";
 
 test("ดูไลฟ์บนคอม: วิดีโอกลาง แชตขวา แถบของขวัญล่าง และย่อเป็นโทรศัพท์แล้วภาพไม่หลุด", async ({ page, browser }) => {
   const title = `จอคอม ${unique()}`;
@@ -12,6 +12,7 @@ test("ดูไลฟ์บนคอม: วิดีโอกลาง แช�
 
   const fan = await newPage(browser);
   await register(fan, { name: "ต้นข้าว" });
+  await fund(fan);
   await fan.goto("/");
   const url = (await fan.getByRole("link", { name: title }).getAttribute("href", { timeout: 15_000 }))!;
   await fan.setViewportSize({ width: 1440, height: 900 });

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
-import { goLive, newAdmin, newPage, register, unique, username } from "./helpers";
+import { fund, goLive, newAdmin, newPage, register, unique, username } from "./helpers";
 
 // นับโควตาสมัครสมาชิกแยกจากไฟล์อื่น ไม่ให้รวมกันแล้วเกิน 30 คนต่อชั่วโมง
 test.use({ extraHTTPHeaders: { "x-forwarded-for": `10.9.${Math.floor(Math.random() * 256)}.${Math.floor(Math.random() * 256)}` } });
@@ -38,24 +38,24 @@ test("เติมและหักเหรียญ มีบันทึก 
   const note = `สลิป ${unique()}`;
   await admin.getByLabel("จำนวนเหรียญ").fill("500");
   await admin.getByLabel("เหตุผลหรือเลขอ้างอิง").fill(note);
-  await expect(admin.getByText("หลังบันทึกจะมี 1,500 เหรียญ")).toBeVisible();
+  await expect(admin.getByText("หลังบันทึกจะมี 510 เหรียญ")).toBeVisible();
   await admin.locator("form").getByRole("button", { name: "เติมเหรียญ" }).last().click();
   await expect(admin.getByRole("status")).toHaveText("เติม 500 เหรียญแล้ว");
   await expect(admin.getByText(`แอดมินเติม · ${note}`)).toBeVisible();
   await page.reload();
-  await expect(page.getByText("1,500")).toBeVisible();
+  await expect(page.getByText("510")).toBeVisible();
 
   const url = `/api/admin/users/${id}/coins`;
   const order = { amount: 10, note: "ส่งซ้ำ", key: randomUUID() };
   const replies = await Promise.all([1, 2, 3].map(() => admin.request.post(url, { data: order })));
-  for (const reply of replies) expect((await reply.json()).wallet.coins).toBe(1510);
+  for (const reply of replies) expect((await reply.json()).wallet.coins).toBe(520);
   expect((await admin.request.post(url, { data: { ...order, amount: 20 } })).status()).toBe(409);
-  expect((await admin.request.post(url, { data: { amount: -1511, note: "เกิน", key: randomUUID() } })).status()).toBe(409);
+  expect((await admin.request.post(url, { data: { amount: -521, note: "เกิน", key: randomUUID() } })).status()).toBe(409);
   expect((await admin.request.post(url, { data: { amount: 5, note: "", key: randomUUID() } })).status()).toBe(400);
-  expect((await (await admin.request.post(url, { data: { amount: -1510, note: "หักหมด", key: randomUUID() } })).json()).wallet.coins).toBe(0);
+  expect((await (await admin.request.post(url, { data: { amount: -520, note: "หักหมด", key: randomUUID() } })).json()).wallet.coins).toBe(0);
 
   await admin.goto("/admin/coins");
-  await expect(admin.getByRole("listitem").filter({ hasText: note })).toContainText(`@${name} +500 เหรียญ เหลือ 1,500`);
+  await expect(admin.getByRole("listitem").filter({ hasText: note })).toContainText(`@${name} +500 เหรียญ เหลือ 510`);
 });
 
 test("ถอดสิทธิ์ไลฟ์แล้วไลฟ์จบทันที และเริ่มใหม่ไม่ได้จนกว่าจะเปิดสิทธิ์", async ({ page, browser }) => {
@@ -128,6 +128,7 @@ test("เพิ่มของขวัญ เปลี่ยนราคา ซ
 
   const viewer = await newPage(browser);
   await register(viewer);
+  await fund(viewer);
   await viewer.goto("/");
   await viewer.getByRole("link", { name: title }).click({ timeout: 15_000 });
   await viewer.waitForURL(/\/room\//);
